@@ -228,12 +228,16 @@ export default function GameScreen() {
     router.replace('/');
   }, [currentRound]);
 
-  // Navigate to results when the match completes.
+  // Navigate to results when THIS match completes. Right after a previous
+  // match, the store can still say "game over" for a moment before the new
+  // match initialises; that stale flag used to jump straight to a 0–0
+  // "draw" while the new match kept running unseen.
+  const gameRoomId = useGameStore((s) => s.roomId);
   useEffect(() => {
-    if (gameOver) {
+    if (gameOver && roomId && gameRoomId === roomId) {
       router.replace('/results');
     }
-  }, [gameOver]);
+  }, [gameOver, gameRoomId, roomId]);
 
   // Play the 3-second clip as soon as the round starts playing.
   useEffect(() => {

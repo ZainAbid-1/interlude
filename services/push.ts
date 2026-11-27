@@ -116,7 +116,7 @@ export async function requestPushPermission(): Promise<PushPermission> {
  * Asks at most once a week, and never once the player has answered the
  * phone's prompt.
  */
-export async function offerPushNotifications(reason: 'friend' | 'challenge') {
+export async function offerPushNotifications(reason: 'welcome' | 'friend' | 'challenge') {
   const { status, canAsk } = await getPushPermission();
   if (status !== 'undetermined' || !canAsk) return;
 
@@ -131,7 +131,12 @@ export async function offerPushNotifications(reason: 'friend' | 'challenge') {
   // Let the screen settle (e.g. the lobby opening) before asking.
   await new Promise((r) => setTimeout(r, 700));
   const yes = await confirm({
-    title: reason === 'challenge' ? 'Know when they challenge you back' : 'Know when friends challenge you',
+    title:
+      reason === 'challenge'
+        ? 'Know when they challenge you back'
+        : reason === 'welcome'
+          ? 'Turn on notifications'
+          : 'Know when friends challenge you',
     message:
       "We'll tell you about challenges and friend requests, even when Interlude is closed. Nothing else. You can change this in Settings.",
     confirmLabel: 'Turn on notifications',

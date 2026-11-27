@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
   Linking,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, Redirect } from 'expo-router';
 import Animated, {
   FadeInDown,
   FadeInUp,
@@ -66,6 +66,11 @@ export default function ResultsScreen() {
     forfeit,
     rounds,
   } = useGameStore();
+  // No match behind this screen (state already cleared): never show a fake
+  // 0-0 "draw", go home instead.
+  const resultRoomId = useGameStore((st) => st.roomId);
+  const hasResult = !!resultRoomId && (roundResults.length > 0 || forfeit != null);
+
 
   // A forfeit decides the match whatever the score.
   const playerWins = forfeit ? forfeit === 'opponent' : playerScore > opponentScore;
@@ -94,6 +99,8 @@ export default function ResultsScreen() {
     : playerWins
     ? 'You Win!'
     : 'You Lost!';
+
+  if (!hasResult) return <Redirect href="/(tabs)" />;
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>

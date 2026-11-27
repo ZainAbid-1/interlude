@@ -261,6 +261,38 @@ interface TrackCandidate {
   id: string;
   name: string;
   albumArtUrl: string;
+  /** Album (or single) the track is from, to spread a match across albums. */
+  albumId?: string;
+  /** One of the artist's top tracks (recognisable): picked first within its album. */
+  popular?: boolean;
+}
+
+/** Songs taken from any one album while gathering, so one long album can't fill the list. */
+const PER_ALBUM_GATHER = 5;
+
+/**
+ * Orders candidates so a match spreads across the artist's albums: one song
+ * from each album (popular songs first), then a second from each, and so on.
+ * Before, one long recent album often supplied most of the ten rounds.
+ */
+function spreadAcrossAlbums<T extends TrackCandidate>(list: T[]): T[] {
+  const groups = new Map<string, T[]>();
+  for (const t of list) {
+    const key = t.albumId || `track:${t.id}`;
+    const g = groups.get(key);
+    if (g) g.push(t);
+    else groups.set(key, [t]);
+  }
+  const albums = shuffle(
+    [...groups.values()].map((g) => [...shuffle(g.filter((t) => t.popular)), ...shuffle(g.filter((t) => !t.popular))])
+  );
+  // Albums holding a popular song go first, so rounds lean recognisable.
+  albums.sort((a, b) => Number(!!b[0]?.popular) - Number(!!a[0]?.popular));
+  const out: T[] = [];
+  for (let i = 0; out.length < list.length; i++) {
+    for (const g of albums) if (g[i]) out.push(g[i]);
+  }
+  return out;
 }
 
 interface ResolvedPreview {
@@ -296,9 +328,15 @@ async function collectSpotifyCandidates(
   cap = 40
 ): Promise<DeezerCandidate[]> {
   const byName = new Map<string, DeezerCandidate>();
-  const push = (items: any[], fallbackArt = '', requireArtist = false) => {
+  const push = (
+    items: any[],
+    fallbackArt = '',
+    requireArtist = false,
+    opts: { albumId?: string; popular?: boolean; maxNew?: number } = {}
+  ) => {
+    let added = 0;
     for (const t of items) {
-      if (byName.size >= cap) return;
+      if (byName.size >= cap || (opts.maxNew != null && added >= opts.maxNew)) return;
       if (!t?.id || !t?.name) continue;
       if (requireArtist && !(t?.artists ?? []).some((a: any) => a?.id === artistId)) continue;
       const key = baseTitle(t.name); // "Song" and "Song (Remix)" = one song
@@ -307,26 +345,37 @@ async function collectSpotifyCandidates(
         id: t.id,
         name: t.name,
         albumArtUrl: largestImage(t?.album?.images) || fallbackArt,
+        albumId: opts.albumId ?? t?.album?.id,
+        popular: !!opts.popular,
       });
+      added++;
     }
   };
 
   // 1. Top tracks (optional endpoint — may be restricted)
   const top = await spotifyGet(`/artists/${artistId}/top-tracks?market=US`, false);
-  push(top?.tracks ?? []);
+  push(top?.tracks ?? [], '', false, { popular: true });
 
   // 2. Albums + singles. Development-mode apps get 400 "Invalid limit" above
   //    10 albums per page, so page through 10 at a time (max 3 pages).
-  for (let page = 0; page < 3 && byName.size < cap; page++) {
+  // At most 12 album lookups per match: each one is a Spotify request, and
+  // Spotify's limits are tight.
+  let albumLookups = 0;
+  for (let page = 0; page < 3 && byName.size < cap && albumLookups < 12; page++) {
     const albums = await spotifyGet(
       `/artists/${artistId}/albums?include_groups=album,single&market=US&limit=10&offset=${page * 10}`,
       false
     );
     const items: any[] = albums?.items ?? [];
     for (const album of items) {
-      if (byName.size >= cap) break;
+      if (byName.size >= cap || albumLookups >= 12) break;
+      albumLookups++;
       const tracks = await spotifyGet(`/albums/${album.id}/tracks?market=US&limit=50`, false);
-      push(tracks?.items ?? [], largestImage(album?.images), true);
+      // A few songs per album, so the list reaches the artist's older albums too.
+      push(shuffle(tracks?.items ?? []), largestImage(album?.images), true, {
+        albumId: album.id,
+        maxNew: PER_ALBUM_GATHER,
+      });
     }
     if (items.length < 10) break;
   }
@@ -368,9 +417,10 @@ async function collectCandidates(
   cap = 40
 ): Promise<DeezerCandidate[]> {
   const byName = new Map<string, DeezerCandidate>();
-  const push = (items: any[], fallbackArt = '') => {
+  const push = (items: any[], fallbackArt = '', opts: { albumId?: string; popular?: boolean; maxNew?: number } = {}) => {
+    let added = 0;
     for (const t of items) {
-      if (byName.size >= cap) return;
+      if (byName.size >= cap || (opts.maxNew != null && added >= opts.maxNew)) return;
       // Only tracks actually credited to this artist.
       if (t?.artist?.id != null && String(t.artist.id) !== artistId) continue;
       const name: string = t?.title_short || t?.title || '';
@@ -381,13 +431,18 @@ async function collectCandidates(
         name,
         albumArtUrl: t?.album?.cover_big || t?.album?.cover_xl || fallbackArt,
         deezerPreview: t?.preview || '',
+        albumId: opts.albumId ?? (t?.album?.id != null ? String(t.album.id) : undefined),
+        popular: !!opts.popular,
       });
+      added++;
     }
   };
 
-  // 1. Top tracks
+  // 1. Top tracks (only the first 25 count as "popular")
   const top = await getJson(`${DEEZER_API}/artist/${artistId}/top?limit=100`);
-  push(top?.data ?? []);
+  const topList: any[] = top?.data ?? [];
+  push(topList.slice(0, 25), '', { popular: true });
+  push(topList.slice(25));
 
   // 2. Albums + singles for a deeper catalog
   if (byName.size < cap) {
@@ -395,7 +450,10 @@ async function collectCandidates(
     for (const album of (albums?.data ?? []) as any[]) {
       if (byName.size >= cap) break;
       const tracks = await getJson(`${DEEZER_API}/album/${album.id}/tracks?limit=50`);
-      push(tracks?.data ?? [], album?.cover_big || album?.cover_xl || '');
+      push(shuffle(tracks?.data ?? []), album?.cover_big || album?.cover_xl || '', {
+        albumId: String(album.id),
+        maxNew: PER_ALBUM_GATHER,
+      });
     }
   }
 
@@ -590,7 +648,7 @@ export async function getArtistTrackPool(
     // 1. Spotify, when this is a Spotify artist and Spotify is answering.
     let candidates: DeezerCandidate[] = [];
     if (isSpotifyId(artistId) && spotifyAvailable()) {
-      candidates = shuffle(await collectSpotifyCandidates(artistId, artistName, cap));
+      candidates = spreadAcrossAlbums(await collectSpotifyCandidates(artistId, artistName, cap));
     }
 
     const itunes = await itunesPromise;
@@ -644,7 +702,7 @@ export async function getArtistTrackPool(
     if (candidates.length === 0) {
       const deezerId = await resolveDeezerArtistId(artistId, artistName);
       if (deezerId) {
-        candidates = shuffle(await collectCandidates(deezerId, cap));
+        candidates = spreadAcrossAlbums(await collectCandidates(deezerId, cap));
       }
     }
     await fill(candidates);

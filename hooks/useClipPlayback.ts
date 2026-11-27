@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { setAudioModeAsync, setIsAudioActiveAsync } from 'expo-audio';
 import {
   createClipPlayer,
+  cuedAt,
   disposeClipPlayer,
   markClipDone,
   markClipInUse,
@@ -34,6 +35,8 @@ const MIN_AUDIBLE_MS = 1000;
  */
 export function useClipPlayback(previewUrl: string | null, startMs: number) {
   const playerRef = useRef<AudioPlayer | null>(null);
+  const urlRef = useRef<string | null>(previewUrl);
+  urlRef.current = previewUrl;
   const loadTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const clipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startMsRef = useRef(startMs);
@@ -124,6 +127,19 @@ export function useClipPlayback(previewUrl: string | null, startMs: number) {
         if (startSeconds > maxStart) startSeconds = maxStart;
       }
       startSeconds += skipMs / 1000;
+
+      // Already cued at this spot (the preload seeked ahead of time): play
+      // right away. Seeking now is what used to cost the late phone its
+      // first second or two.
+      const cue = urlRef.current ? cuedAt(urlRef.current) : null;
+      if (cue != null && skipMs === 0 && Math.abs(cue - startSeconds) < 0.25) {
+        player.play();
+        if (clipTimerRef.current) clearTimeout(clipTimerRef.current);
+        clipTimerRef.current = setTimeout(() => {
+          if (player.isLoaded) player.pause();
+        }, playForMs);
+        return;
+      }
 
       player
         .seekTo(startSeconds)

@@ -19,6 +19,7 @@ export async function joinChallenge(invite: GameInvite): Promise<boolean> {
   // Leave whatever lobby or match we were in, then join like typing the code.
   const game = useGameStore.getState();
   if (game.roomId && !game.gameOver) game.leaveMatch();
+  else if (game.roomId) game.resetGame(); // a finished match (e.g. accepted from the results screen)
   useInviteStore.getState().cancelOutgoing();
   useRoomStore.getState().resetRoom();
   const joined = await useRoomStore.getState().joinRoom(res.code);

@@ -112,7 +112,11 @@ export default function HomeScreen() {
         r.resetRoom();
         notify.info('Your room expired', 'Pick an artist to make a new one.', { icon: 'time-outline' });
       }
-      void offerRejoin();
+      void offerRejoin().then(() => {
+        // First launch after sign-in: ask for notifications up front, since
+        // challenges reach friends through them. Asked at most once a week.
+        if (useAuthStore.getState().session) void offerPushNotifications('welcome');
+      });
     }, [])
   );
 

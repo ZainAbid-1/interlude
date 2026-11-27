@@ -106,19 +106,82 @@ export function markClipInUse(url: string) {
 }
 export function markClipDone(url: string) {
   inUse.delete(url);
+  cued.delete(url);
+}
+
+/**
+ * Clips that are loaded AND already positioned at their round's start
+ * ("cued"), keyed by URL -> the start position in seconds. Seeking inside a
+ * stream can take a second or more, so it's done here, ahead of time,
+ * instead of at the instant the round begins.
+ */
+const cued = new Map<string, number>();
+
+/** Seconds a cued clip is positioned at, if it's ready to play instantly. */
+export function cuedAt(url: string): number | null {
+  return cued.has(url) ? cued.get(url)! : null;
+}
+
+/** Loads the player's stream, then seeks it to `startMs` so play() is instant. */
+function cueWhenLoaded(url: string, player: AudioPlayer, startMs: number) {
+  const startedAt = Date.now();
+  const timer = setInterval(() => {
+    if (players.get(url) !== player) {
+      clearInterval(timer); // taken or disposed meanwhile
+      return;
+    }
+    let loaded = false;
+    try {
+      loaded = player.isLoaded && !player.isBuffering;
+    } catch {}
+    if (loaded) {
+      clearInterval(timer);
+      let start = startMs / 1000;
+      try {
+        // Clamp so the whole 3-second clip fits in the ~30 s preview.
+        if (player.duration > 0) start = Math.min(start, Math.max(0, player.duration - 3.02));
+      } catch {}
+      player
+        .seekTo(start)
+        .then(() => cued.set(url, start))
+        .catch(() => {});
+    } else if (Date.now() - startedAt > 20000) {
+      clearInterval(timer);
+    }
+  }, 100);
+}
+
+/**
+ * Resolves true once this phone's clip for `url` is loaded and cued (or is
+ * already being played), false after `timeoutMs`.
+ */
+export function whenClipReady(url: string | null | undefined, timeoutMs: number): Promise<boolean> {
+  if (!url) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const startedAt = Date.now();
+    const check = () => {
+      if (cued.has(url) || inUse.has(url)) return resolve(true);
+      if (Date.now() - startedAt > timeoutMs) return resolve(false);
+      setTimeout(check, 100);
+    };
+    check();
+  });
 }
 
 /** Starts buffering a clip in the background. No-op if already cached or playing. */
-export function preloadClip(url: string | null | undefined) {
+export function preloadClip(url: string | null | undefined, startMs = 0) {
   if (!url || players.has(url) || inUse.has(url)) return;
   try {
     // Oldest preloads go first if too many are waiting.
     while (players.size >= MAX_PRELOADED) {
       const [oldUrl, oldPlayer] = players.entries().next().value as [string, AudioPlayer];
       players.delete(oldUrl);
+      cued.delete(oldUrl);
       disposeClipPlayer(oldPlayer);
     }
-    players.set(url, createClipPlayer(url));
+    const player = createClipPlayer(url);
+    players.set(url, player);
+    cueWhenLoaded(url, player, startMs);
   } catch (e) {
     console.log('[clipCache] preload failed', e);
   }
@@ -129,7 +192,7 @@ export function takeClip(url: string): AudioPlayer | null {
   const player = players.get(url);
   if (!player) return null;
   players.delete(url);
-  return player;
+  return player; // `cued` is kept until the clip is done, so playback can skip the seek
 }
 
 /** Releases cached players, except URLs listed in `keep`. */
@@ -139,6 +202,7 @@ export function clearClips(keep: Iterable<string> = []) {
   for (const [url, player] of players) {
     if (keepSet.has(url)) continue;
     players.delete(url);
+    cued.delete(url);
     disposeClipPlayer(player);
   }
 }

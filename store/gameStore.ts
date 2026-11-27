@@ -5,7 +5,7 @@ import { supabase, onRealtimeHeartbeat } from '../lib/supabase';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import type { RoomPoolTrack } from '../services/rooms';
 import { loadPool } from '../services/rooms';
-import { preloadClip, preloadCover, clearClips } from '../services/clipCache';
+import { preloadClip, preloadCover, clearClips, whenClipReady } from '../services/clipCache';
 import {
   fetchRoundsForRoom,
   generateRoundsForRoom,
@@ -135,7 +135,7 @@ function preloadRounds(fromIndex: number, count: number) {
   const { rounds } = useGameStore.getState();
   for (let i = fromIndex; i < fromIndex + count; i++) {
     const track = rounds.find((r) => r.roundIndex === i)?.track;
-    preloadClip(track?.preview_url);
+    preloadClip(track?.preview_url, track?.clip_start_ms ?? 0);
     preloadCover(track?.album_art_url);
   }
 }
@@ -144,6 +144,52 @@ function preloadRounds(fromIndex: number, count: number) {
 const RESULT_MS = 2200;
 /** Longest extra wait for covers to finish loading before moving on. */
 const COVER_WAIT_MAX_MS = 3000;
+
+/**
+ * Host side: the guest's "my clip for round N is loaded and cued" signal.
+ * A round only starts once both phones can play its clip instantly (or a
+ * short wait runs out), so neither player loses the start of the clip.
+ */
+const guestClipReady = new Map<number, { promise: Promise<void>; resolve: () => void }>();
+function guestClipSignal(roundIndex: number) {
+  let entry = guestClipReady.get(roundIndex);
+  if (!entry) {
+    let resolve!: () => void;
+    const promise = new Promise<void>((r) => (resolve = r));
+    entry = { promise, resolve };
+    guestClipReady.set(roundIndex, entry);
+  }
+  return entry;
+}
+/** Longest the host waits for both phones' clip before starting round 1 / later rounds. */
+const FIRST_CLIP_WAIT_MS = 6000;
+const NEXT_CLIP_WAIT_MS = 3000;
+
+/** Clip URL of a round, from the rounds already in the store. */
+function clipUrlOf(roundIndex: number): string | null {
+  return useGameStore.getState().rounds.find((r) => r.roundIndex === roundIndex)?.track?.preview_url ?? null;
+}
+
+/** Guest: tell the host this phone's clip for `roundIndex` is cued. */
+function reportClipReady(roundIndex: number, waitMs: number) {
+  const roomId = useGameStore.getState().roomId;
+  void whenClipReady(clipUrlOf(roundIndex), waitMs).then((ok) => {
+    const s = useGameStore.getState();
+    if (!ok || s.roomId !== roomId || s.isHost) return;
+    gameChannel?.send({ type: 'broadcast', event: 'clip-ready', payload: { roundIndex } });
+  });
+}
+
+/** Guest: the host has made the song list. Load it now and cue round 1. */
+let primedRoomId: string | null = null;
+async function primeFirstRound(roomId: string, poolId: string) {
+  const s = useGameStore.getState();
+  if (s.isHost || s.roomId !== roomId) return;
+  if (s.rounds.length === 0) await loadRounds(roomId, poolId);
+  if (primedRoomId === roomId) return;
+  primedRoomId = roomId;
+  reportClipReady(1, 15000);
+}
 
 /** Host side: resolvers for the guest's "cover is showing" signal, per round. */
 const guestCoverReady = new Map<number, { promise: Promise<void>; resolve: () => void }>();
@@ -691,6 +737,8 @@ function resetSyncState() {
   poolCache = null;
   earlyAnswers.clear();
   guestCoverReady.clear();
+  guestClipReady.clear();
+  primedRoomId = null;
   pendingWrites = [];
   lastResyncAt = 0;
   clearClips();
@@ -771,6 +819,20 @@ export const useGameStore = create<GameState>((set, get) => ({
         await loadRounds(roomId, room.track_pool_id);
       }
 
+      // Hand the guest the song list now (not at the start signal), and wait
+      // until both phones have round 1's clip cued, so the guest doesn't
+      // lose the start of the first clip. Re-sent in case the guest's
+      // connection wasn't listening yet. Capped, so nobody waits long.
+      const announce = () =>
+        gameChannel?.send({ type: 'broadcast', event: 'rounds', payload: { poolId: room.track_pool_id } });
+      announce();
+      const resend = setInterval(announce, 1500);
+      await Promise.race([
+        Promise.all([guestClipSignal(1).promise, whenClipReady(clipUrlOf(1), FIRST_CLIP_WAIT_MS)]),
+        sleep(FIRST_CLIP_WAIT_MS),
+      ]);
+      clearInterval(resend);
+
       // round_started_at is the moment the round-1 countdown begins, on the
       // host's clock. The guest converts it with its clock offset, so even the
       // DB/polling fallback path starts both phones together.
@@ -806,6 +868,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     clearPolling();
     teardownChannel();
     resetSyncState();
+
+    // Forget the previous match straight away (before any await), so no
+    // screen ever sees its "game over" while this one is starting.
+    set({ roomId, gameOver: false, forfeit: null, myRating: null, myRatingChange: null, roundResults: [] });
 
     const playerId = (await supabase.auth.getUser()).data.user?.id ?? '';
 
@@ -1203,6 +1269,16 @@ function subscribeGameChannel(roomId: string, freshPresence = true) {
       await ensureClockSync();
       beginRound(payload.roundIndex, payload.startAtHost);
     })
+    .on('broadcast', { event: 'rounds' }, ({ payload }) => {
+      if (!isCurrent() || useGameStore.getState().isHost) return;
+      touchOpponent();
+      if (payload?.poolId) void primeFirstRound(roomId, payload.poolId);
+    })
+    .on('broadcast', { event: 'clip-ready' }, ({ payload }) => {
+      if (!isCurrent() || !useGameStore.getState().isHost) return;
+      touchOpponent();
+      if (typeof payload?.roundIndex === 'number') guestClipSignal(payload.roundIndex).resolve();
+    })
     .on('broadcast', { event: 'cover-ready' }, ({ payload }) => {
       if (!isCurrent() || !useGameStore.getState().isHost) return;
       touchOpponent();
@@ -1447,6 +1523,10 @@ function beginRound(roundIndex: number, startAtHost?: number | null) {
     applyOpponentAnswer(round.id, early.correct, early.points);
   }
 
+  // Guest: tell the host as soon as the next round's clip is cued, so the
+  // host never starts a round this phone can't play from the beginning.
+  if (!state.isHost && roundIndex < state.totalRounds) reportClipReady(roundIndex + 1, 20000);
+
   // Seed answered state from DB (reconnect safety).
   seedRoundAnswers(round.id);
 
@@ -1612,6 +1692,13 @@ function resolveRound() {
     const waits: Promise<void>[] = [coverReady];
     if (s.isHost && !isLast) waits.push(guestCoverSignal(roundIndex).promise);
     await Promise.race([Promise.all(waits), sleep(COVER_WAIT_MAX_MS)]);
+    if (s.isHost && !isLast) {
+      // Both phones should have the next clip cued (usually long done).
+      await Promise.race([
+        Promise.all([guestClipSignal(roundIndex + 1).promise, whenClipReady(clipUrlOf(roundIndex + 1), NEXT_CLIP_WAIT_MS)]),
+        sleep(NEXT_CLIP_WAIT_MS),
+      ]);
+    }
 
     const now = useGameStore.getState();
     // Bail if the match was reset or already moved on while we waited.
