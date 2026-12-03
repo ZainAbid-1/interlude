@@ -37,6 +37,7 @@ import * as Clipboard from 'expo-clipboard';
 import { notify, confirm } from '../../store/noticeStore';
 import { offerPushNotifications } from '../../services/push';
 import { offerRejoin } from '../../services/rejoin';
+import { isRoomUsed } from '../../services/rooms';
 
 import { GlassCard } from '../../components/GlassCard';
 import { AlbumCollageBackground } from '../../components/AlbumCollageBackground';
@@ -72,8 +73,11 @@ const WARM_GOLD_BRIGHT = '#e6e6e6';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
   const logo = logoLayout(windowWidth);
+  // The Challenge button needs ~104px; next to it a name gets too little room
+  // on narrow phones or with large text, and breaks mid-word.
+  const stackFriendRows = windowWidth - 2 * Spacing.containerPadding - 40 - 24 - 42 - 24 - 104 < 150 * Math.max(1, fontScale);
   const [joinCode, setJoinCode] = useState('');
   const [showJoinInput, setShowJoinInput] = useState(false);
   // A room you made is still open (e.g. you left the lobby, or a friend
@@ -111,6 +115,13 @@ export default function HomeScreen() {
       ) {
         r.resetRoom();
         notify.info('Your room expired', 'Pick an artist to make a new one.', { icon: 'time-outline' });
+      } else if (r.roomId && r.isHost && !useGameStore.getState().roomId) {
+        // A room whose match already happened can't be used again: drop it.
+        const checked = r.roomId;
+        void isRoomUsed(checked).then((used) => {
+          const now = useRoomStore.getState();
+          if (used && now.roomId === checked && !useGameStore.getState().roomId) now.resetRoom();
+        });
       }
       void offerRejoin().then(() => {
         // First launch after sign-in: ask for notifications up front, since
@@ -193,6 +204,7 @@ export default function HomeScreen() {
     if (roomCode) return true;
     if (!chosenArtist || creatingRoom) return false;
     const res = await createRoom(chosenArtist);
+    if (res.error === 'superseded') return false;
     if (!res.ok) {
       notify.error("Couldn't set up the room", res.error ?? 'Check your connection and try again.', {
         action: { label: 'Try again', onPress: () => ensureRoom() },
@@ -224,8 +236,10 @@ export default function HomeScreen() {
     setSearchActive(false);
     setArtistQuery('');
     setArtistMatches([]);
-    if (roomCode) resetRoom();
+    // Always: also drops a list still being built for the previous pick.
+    resetRoom();
     const res = await createRoom(artist);
+    if (res.error === 'superseded') return;
     if (!res.ok) {
       notify.error("Couldn't set up the room", res.error ?? 'Check your connection and try again.', {
         action: { label: 'Try again', onPress: () => selectArtist(artist) },
@@ -283,13 +297,23 @@ export default function HomeScreen() {
 
   const challengeFriend = async (friend: { id: string; name: string }) => {
     const ok = await ensureRoom();
-    const roomId = useRoomStore.getState().roomId;
+    const { roomId, artist } = useRoomStore.getState();
     if (!ok || !roomId) return;
     setInvitingId(friend.id);
-    const res = await useInviteStore.getState().invite(friend, roomId);
+    let res = await useInviteStore.getState().invite(friend, roomId);
+    if (res.error && /no longer open/i.test(res.error) && artist) {
+      // The room was already used (e.g. a rematch): make a fresh one with the
+      // same artist and challenge again, instead of showing an error.
+      resetRoom();
+      const made = await createRoom(artist);
+      const freshId = useRoomStore.getState().roomId;
+      res = made.ok && freshId
+        ? await useInviteStore.getState().invite(friend, freshId)
+        : { error: made.error ?? "Couldn't set up a new room" };
+    }
     setInvitingId(null);
     if (res.error && /BUSY/.test(res.error)) {
-      notify.info(`${friend.name} is in a match right now`, 'Try again in a few minutes.', {
+      notify.info(`${friend.name} is in a match right now`, 'Try again when their match ends.', {
         icon: 'hourglass-outline',
       });
       return;
@@ -559,7 +583,8 @@ export default function HomeScreen() {
                         const busy = invitingId === f.id;
                         const disabled = !roomCode || creatingRoom || invitingId !== null;
                         return (
-                          <View key={f.id} style={[styles.friendRow, i > 0 && styles.friendRowDivider]}>
+                          <View key={f.id} style={[styles.friendRow, stackFriendRows && styles.friendRowStacked, i > 0 && styles.friendRowDivider]}>
+                            <View style={styles.friendWho}>
                             <PlayerAvatar uri={f.avatar_url} name={fullName} size={42} />
                             <View style={styles.friendText}>
                               <Text style={styles.friendName}>
@@ -569,6 +594,7 @@ export default function HomeScreen() {
                                 @{f.username}
                                 {f.wins + f.losses + f.draws > 0 ? `  ·  ${f.wins}-${f.losses}${f.draws ? `-${f.draws}` : ''}` : ''}
                               </Text>
+                            </View>
                             </View>
                             <Pressable
                               disabled={disabled}
@@ -1206,6 +1232,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   friendRowDivider: { borderTopWidth: 1, borderTopColor: 'rgba(255, 255, 255, 0.07)' },
+  friendRowStacked: { flexDirection: 'column', alignItems: 'stretch' },
+  // Grows beside the button, or sits on its own line above it when stacked.
+  friendWho: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 },
   friendText: { flex: 1, minWidth: 0 },
   friendName: { fontFamily: 'Inter-Bold', fontSize: 15, color: '#ffffff' },
   friendSub: { fontFamily: 'Inter', fontSize: 12, color: Colors.textMuted, marginTop: 2 },

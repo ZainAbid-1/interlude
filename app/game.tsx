@@ -34,6 +34,7 @@ import { useRoomStore } from '../store/roomStore';
 import { useInviteStore } from '../store/inviteStore';
 import { useClipPlayback, CLIP_DURATION_MS } from '../hooks/useClipPlayback';
 import { Colors, Spacing, BorderRadius } from '../constants/theme';
+import { goHome } from '../lib/nav';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -122,7 +123,7 @@ export default function GameScreen() {
   // Initialize the match from the active room.
   useEffect(() => {
     if (!roomId) {
-      router.replace('/');
+      goHome();
       return;
     }
     initGame(roomId, isHost);
@@ -148,6 +149,21 @@ export default function GameScreen() {
     return () => clearInterval(t);
   }, [outgoing?.status]);
 
+  // Accepted, but their phone never made it into the room (no connection,
+  // the room failed to load): say so instead of "joining…" forever.
+  const opponentStatus = useGameStore((s) => s.opponentStatus);
+  useEffect(() => {
+    if (outgoing?.status !== 'accepted' || opponentStatus === 'connected') return;
+    const id = outgoing.inviteId;
+    const t = setTimeout(() => {
+      const out = useInviteStore.getState().outgoing;
+      if (out?.inviteId === id && out.status === 'accepted' && !useGameStore.getState().currentRound) {
+        useInviteStore.setState({ outgoing: { ...out, status: 'error' } });
+      }
+    }, 25000);
+    return () => clearTimeout(t);
+  }, [outgoing?.status, outgoing?.inviteId, opponentStatus]);
+
   // Match started: the challenge did its job.
   useEffect(() => {
     if (currentRound && useInviteStore.getState().outgoing) {
@@ -168,6 +184,8 @@ export default function GameScreen() {
         return { icon: 'account-check-outline' as const, title: `${name} is joining…`, text: 'Get ready!', spinner: true };
       case 'declined':
         return { icon: 'account-cancel-outline' as const, title: `${name} declined`, text: 'Challenge someone else, or share your room code.', spinner: false };
+      case 'error':
+        return { icon: 'account-alert-outline' as const, title: `${name} couldn't join`, text: 'Their phone may have lost connection. Try again, or share your room code.', spinner: false };
       case 'expired':
         return { icon: 'timer-sand-empty' as const, title: `${name} didn't answer`, text: 'The challenge expired. Share your room code or try again.', spinner: false };
       default:
@@ -216,17 +234,22 @@ export default function GameScreen() {
 
   /** Leave mid-match: tell the opponent, drop the room, go home. */
   const exitMatch = useCallback(() => {
+    // Read this BEFORE leaveMatch() clears it. (Reading it after meant a host
+    // who left a started match kept its dead room on Home, and challenging
+    // from there failed with "That room is no longer open".)
+    const g = useGameStore.getState();
+    const started = !!g.currentRound || g.gameOver || g.opponentStatus === 'left' || g.opponentStatus === 'ended';
     // A pending challenge must not let a friend join a dead room.
     useInviteStore.getState().cancelOutgoing();
-    useGameStore.getState().leaveMatch();
+    g.leaveMatch();
     // A match that already started can't be rejoined; the lobby keeps its
     // room so the host can still share the code. A guest has nothing to
     // come back to, so their copy of the host's room is dropped.
-    if (useGameStore.getState().currentRound || currentRound || !useRoomStore.getState().isHost) {
+    if (started || !useRoomStore.getState().isHost) {
       useRoomStore.getState().resetRoom();
     }
-    router.replace('/');
-  }, [currentRound]);
+    goHome();
+  }, []);
 
   // Navigate to results when THIS match completes. Right after a previous
   // match, the store can still say "game over" for a moment before the new
@@ -373,7 +396,11 @@ export default function GameScreen() {
             ) : null}
             <Pressable onPress={exitMatch} hitSlop={8}>
               <View style={styles.errorButton}>
-                <Text style={styles.errorButtonText}>Leave lobby</Text>
+                <Text style={styles.errorButtonText}>
+                  {isHost && (outgoing?.status === 'declined' || outgoing?.status === 'expired' || outgoing?.status === 'error')
+                    ? 'Challenge someone else'
+                    : 'Leave lobby'}
+                </Text>
               </View>
             </Pressable>
           </Animated.View>
@@ -395,7 +422,6 @@ export default function GameScreen() {
           <Animated.View
             key={countdownValue}
             entering={ZoomIn.duration(400)}
-            exiting={FadeOut.duration(200)}
           >
             <Text style={styles.countdownNumber}>{countdownValue}</Text>
           </Animated.View>

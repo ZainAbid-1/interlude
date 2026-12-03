@@ -9,6 +9,7 @@ import { notify, confirm } from '../store/noticeStore';
 import { useInviteStore } from '../store/inviteStore';
 import { joinChallenge, declineChallenge } from './challenge';
 import { useGameStore, forfeitMatch } from '../store/gameStore';
+import { goHome } from '../lib/nav';
 
 /**
  * Phone notifications (the ones that arrive while the app is closed).
@@ -196,7 +197,13 @@ function readData(n: Notifications.Notification): PushData | null {
 }
 
 function challengeBack(id: string, name: string) {
-  router.navigate({ pathname: '/(tabs)', params: { challenge: id, challengeName: name } });
+  goHome('/(tabs)', { challenge: id, challengeName: name });
+}
+
+/** A round is being played: opening another screen would leave the match running unseen. */
+function playingMatch() {
+  const g = useGameStore.getState();
+  return !!g.roomId && !!g.currentRound && !g.gameOver;
 }
 
 /** A notification arrived while the app is open: show it our way. */
@@ -212,7 +219,7 @@ export function showInApp(n: Notifications.Notification) {
   } else if (data.type === 'friend_request') {
     notify.info(title, body, {
       icon: 'person-add',
-      action: { label: 'See request', onPress: () => router.navigate('/(tabs)/friends') },
+      action: { label: 'See request', onPress: () => goHome('/(tabs)/friends') },
     });
   } else if (data.type === 'friend_accepted') {
     notify.success(title, body, {
@@ -236,11 +243,17 @@ export async function handleResponse(response: Notifications.NotificationRespons
   const data = readData(n);
   if (!data) return;
 
+  if (playingMatch() && (data.type === 'friend_request' || data.type === 'friend_accepted')) {
+    // Shown once the match is over (messages wait while a round is on).
+    showInApp(n);
+    return;
+  }
   if (data.type === 'friend_request') {
-    router.navigate('/(tabs)/friends');
+    goHome('/(tabs)/friends');
     return;
   }
   if (data.type === 'friend_accepted') {
+    goHome('/(tabs)/friends');
     router.push({ pathname: '/friend/[id]', params: { id: data.userId } });
     return;
   }

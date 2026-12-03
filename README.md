@@ -195,8 +195,9 @@ In the Supabase **SQL editor**, run these files from `supabase/` **in this order
 | 9 | `notifications.sql` | Phone notifications for challenges and friend requests |
 | 10 | `match_integrity.sql` | Fair endings: forfeits, no early finishes, expiring room codes, busy friends |
 | 11 | `account_deletion.sql` | Lets players delete their account from Settings (required by Google Play) |
+| 12 | `lobby_fixes.sql` | "In a match" counts only the player's own phone; guests who leave a lobby free their seat |
 
-All files are safe to run more than once. Keep `match_integrity.sql` last: it replaces the match-finishing function from `elo.sql`, so if you ever re-run `elo.sql`, run `match_integrity.sql` again afterwards. `add_pool_options.sql` and `leaderboard_week_fix.sql` are upgrades for older databases and aren't needed on a fresh install.
+All files are safe to run more than once. Keep `match_integrity.sql` and then `lobby_fixes.sql` last: they replace functions from earlier files, so if you ever re-run `elo.sql` or `match_integrity.sql`, run the files after it again. `add_pool_options.sql` and `leaderboard_week_fix.sql` are upgrades for older databases and aren't needed on a fresh install.
 
 Then, in Supabase:
 - **Authentication → Providers:** enable **Google**.

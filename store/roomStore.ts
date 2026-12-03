@@ -51,6 +51,9 @@ interface RoomState {
   loadPoolById: (poolId: string) => Promise<{ artist: any; tracks: RoomPoolTrack[] } | null>;
 }
 
+/** Goes up on every new room or reset, so an older room still building is dropped. */
+let createSeq = 0;
+
 export const useRoomStore = create<RoomState>((set, get) => ({
   roomId: '',
   roomCode: '',
@@ -72,12 +75,18 @@ export const useRoomStore = create<RoomState>((set, get) => ({
 
   createRoom: async (artist) => {
     if (get().creatingRoom) return { ok: false, error: 'Already creating a room' };
+    const seq = ++createSeq;
+    // Another artist was picked (or the room dropped) while this one was
+    // still building: throw this one away instead of showing the wrong songs.
+    const superseded = () => seq !== createSeq;
+    const STALE = { ok: false, error: 'superseded' } as const;
 
     set({ creatingRoom: true, roomError: null });
 
     // 1. Generate a varied 10-track pool with free previews + a same-artist
     //    catalog of alternative track names for answer options.
     const pool = await getArtistTrackPool(artist.id, artist.name, 10);
+    if (superseded()) return STALE;
     if (pool.tracks.length < 10) {
       set({
         creatingRoom: false,
@@ -88,6 +97,7 @@ export const useRoomStore = create<RoomState>((set, get) => ({
 
     // 2. Persist pool + option catalog to Supabase
     const saved = await saveTrackPool(artist, pool.tracks, pool.optionNames);
+    if (superseded()) return STALE;
     if ('error' in saved) {
       set({ creatingRoom: false, roomError: saved.error });
       return { ok: false, error: saved.error };
@@ -95,6 +105,7 @@ export const useRoomStore = create<RoomState>((set, get) => ({
 
     // 3. Create room with a unique code
     const room = await createRoomRow(saved.poolId);
+    if (superseded()) return STALE;
     if ('error' in room) {
       set({ creatingRoom: false, roomError: room.error });
       return { ok: false, error: room.error };
@@ -166,7 +177,8 @@ export const useRoomStore = create<RoomState>((set, get) => ({
 
   startMatch: () => set({ roomStatus: 'active' }),
 
-  resetRoom: () =>
+  resetRoom: () => {
+    createSeq++;
     set({
       roomId: '',
       roomCode: '',
@@ -185,7 +197,8 @@ export const useRoomStore = create<RoomState>((set, get) => ({
       creatingRoom: false,
       joiningRoom: false,
       roomError: null,
-    }),
+    });
+  },
 
   resumeRoom: async (roomId) => {
     if (!supabase) return { ok: false, error: 'Supabase is not configured' };

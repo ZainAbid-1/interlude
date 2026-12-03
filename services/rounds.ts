@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import type { RoomPoolTrack } from './rooms';
+import { looksLikeSameSong } from './songTitles';
 
 export interface RoundRecord {
   id: string;
@@ -50,12 +51,14 @@ export function buildRounds(
   // distractor, or they'd give the correct answers away).
   const poolNames = new Set(poolTracks.map((t) => t.track_name));
 
-  const seen = new Set<string>();
+  // "Same" includes other spellings and versions of a song ("Khel Tamasha" /
+  // "Khel Tamaasha [Unplugged]"), which players see as the same answer twice.
+  const featured = [...poolNames];
   const catalogNames: string[] = [];
   for (const n of optionNames) {
     const name = (n ?? '').trim();
-    if (!name || poolNames.has(name) || seen.has(name)) continue;
-    seen.add(name);
+    if (!name) continue;
+    if ([...featured, ...catalogNames].some((other) => looksLikeSameSong(other, name))) continue;
     catalogNames.push(name);
   }
   const catalogDeck = shuffle(catalogNames);
@@ -81,10 +84,11 @@ export function buildRounds(
 
     // Draw 3 names, skipping the target (only reachable from the pool fallback,
     // the catalog deck never contains pool names).
-    while (out.length < 3) {
+    // The attempt cap covers tiny catalogs with fewer than 4 distinct songs.
+    for (let tries = 0; out.length < 3 && tries < 200; tries++) {
       const name = draw();
       if (name == null) break;
-      if (name !== targetName && !out.includes(name)) out.push(name);
+      if (![targetName, ...out].some((other) => looksLikeSameSong(other, name))) out.push(name);
     }
 
     return out;

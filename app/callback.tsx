@@ -3,6 +3,7 @@ import { View, Text, ActivityIndicator, StyleSheet, Platform } from 'react-nativ
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../lib/supabase';
+import { goHome } from '../lib/nav';
 
 // Required for closing the popup on web when Expo WebBrowser opened a popup
 WebBrowser.maybeCompleteAuthSession();
@@ -18,7 +19,7 @@ export default function CallbackScreen() {
       // Let the Supabase client auto-process the URL
       supabase.auth.getSession().then(({ data }) => {
         if (data.session) {
-          router.replace('/');
+          goHome();
         } else {
           // Give Supabase a moment to process the hash/code from the URL
           const timer = setTimeout(() => {
@@ -30,8 +31,10 @@ export default function CallbackScreen() {
     } else {
       // On native, this route shouldn't normally be reached via the router
       // since the WebBrowser popup handles the callback. Just redirect home.
-      const timer = setTimeout(() => {
-        router.replace('/');
+      const timer = setTimeout(async () => {
+        const signedIn = !!(await supabase?.auth.getSession())?.data.session;
+        if (signedIn) goHome();
+        else router.replace('/');
       }, 500);
       return () => clearTimeout(timer);
     }

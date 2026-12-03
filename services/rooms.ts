@@ -151,6 +151,13 @@ export async function createRoom(
   return { error: 'Could not generate a unique room code' };
 }
 
+/** True only when the server says this room's match has started or ended. */
+export async function isRoomUsed(roomId: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { data, error } = await supabase.from('rooms').select('status').eq('id', roomId).maybeSingle();
+  return !error && !!data && data.status !== 'waiting';
+}
+
 /**
  * Looks up a room by code and claims it as the guest if it's still waiting.
  * Returns the room together with its pool so the client can play immediately.

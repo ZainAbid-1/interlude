@@ -122,45 +122,56 @@ export function cuedAt(url: string): number | null {
   return cued.has(url) ? cued.get(url)! : null;
 }
 
-/** Loads the player's stream, then seeks it to `startMs` so play() is instant. */
-function cueWhenLoaded(url: string, player: AudioPlayer, startMs: number) {
+/**
+ * Loads the player's stream, seeks it to `startMs`, and marks it cued once
+ * the audio THERE has buffered. The seek call itself returns at once on
+ * Android, long before that, so it can't be taken as "ready". Stops as soon
+ * as `stillWanted` says no (clip started, replaced or thrown away), so a late
+ * seek can never jump a clip that is already playing.
+ */
+export function cueClip(url: string, player: AudioPlayer, startMs: number, stillWanted: () => boolean) {
   const startedAt = Date.now();
+  let target: number | null = null; // set once the seek was requested
+  let readyChecks = 0;
   const timer = setInterval(() => {
-    if (players.get(url) !== player) {
-      clearInterval(timer); // taken or disposed meanwhile
+    if (!stillWanted() || Date.now() - startedAt > 20000) {
+      clearInterval(timer);
       return;
     }
-    let loaded = false;
     try {
-      loaded = player.isLoaded && !player.isBuffering;
-    } catch {}
-    if (loaded) {
-      clearInterval(timer);
-      let start = startMs / 1000;
-      try {
+      if (!player.isLoaded || player.isBuffering) {
+        readyChecks = 0;
+        return;
+      }
+      if (target === null) {
         // Clamp so the whole 3-second clip fits in the ~30 s preview.
-        if (player.duration > 0) start = Math.min(start, Math.max(0, player.duration - 3.02));
-      } catch {}
-      player
-        .seekTo(start)
-        .then(() => cued.set(url, start))
-        .catch(() => {});
-    } else if (Date.now() - startedAt > 20000) {
-      clearInterval(timer);
+        const last = player.duration > 0 ? Math.max(0, player.duration - 3.02) : Infinity;
+        target = Math.min(startMs / 1000, last);
+        player.seekTo(target).catch(() => {});
+        return;
+      }
+      // Twice in a row: right after a seek the old "ready" state can linger.
+      readyChecks = Math.abs(player.currentTime - target) < 0.25 ? readyChecks + 1 : 0;
+      if (readyChecks >= 2) {
+        cued.set(url, target);
+        clearInterval(timer);
+      }
+    } catch {
+      clearInterval(timer); // player was released
     }
   }, 100);
 }
 
 /**
- * Resolves true once this phone's clip for `url` is loaded and cued (or is
- * already being played), false after `timeoutMs`.
+ * Resolves true once this phone's clip for `url` is loaded and cued, false
+ * after `timeoutMs`.
  */
 export function whenClipReady(url: string | null | undefined, timeoutMs: number): Promise<boolean> {
   if (!url) return Promise.resolve(true);
   return new Promise((resolve) => {
     const startedAt = Date.now();
     const check = () => {
-      if (cued.has(url) || inUse.has(url)) return resolve(true);
+      if (cued.has(url)) return resolve(true);
       if (Date.now() - startedAt > timeoutMs) return resolve(false);
       setTimeout(check, 100);
     };
@@ -181,7 +192,7 @@ export function preloadClip(url: string | null | undefined, startMs = 0) {
     }
     const player = createClipPlayer(url);
     players.set(url, player);
-    cueWhenLoaded(url, player, startMs);
+    cueClip(url, player, startMs, () => players.get(url) === player);
   } catch (e) {
     console.log('[clipCache] preload failed', e);
   }

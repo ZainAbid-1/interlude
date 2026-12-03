@@ -18,6 +18,8 @@
  * the `spotify_*` DB columns store whichever source produced the pool.
  */
 
+import { baseTitle, looksLikeSameSong, normalizeName } from './songTitles';
+import { recentMatchSongs } from './songHistory';
 import { supabase } from '../lib/supabase';
 
 export interface SpotifyArtist {
@@ -317,6 +319,25 @@ interface DeezerCandidate extends TrackCandidate {
   deezerPreview?: string;
 }
 
+/** Is this song already gathered, perhaps under another spelling? */
+function isListed(byName: Map<string, DeezerCandidate>, name: string): boolean {
+  for (const c of byName.values()) if (looksLikeSameSong(c.name, name)) return true;
+  return false;
+}
+
+/**
+ * Puts songs the player hasn't heard recently first, then the ones heard
+ * longest ago. Each group is still spread across albums.
+ */
+function freshestFirst<T extends TrackCandidate>(list: T[], recent: string[][]): T[] {
+  const groups: T[][] = Array.from({ length: recent.length + 1 }, () => []);
+  for (const t of list) {
+    const ago = recent.findIndex((songs) => songs.some((n) => looksLikeSameSong(n, t.name)));
+    groups[ago === -1 ? 0 : recent.length - ago].push(t);
+  }
+  return groups.flatMap((g) => spreadAcrossAlbums(g));
+}
+
 /**
  * Collects candidate tracks for a Spotify artist, deduped by title: top
  * tracks, then album/single tracks, then paged track search (the search
@@ -340,7 +361,7 @@ async function collectSpotifyCandidates(
       if (!t?.id || !t?.name) continue;
       if (requireArtist && !(t?.artists ?? []).some((a: any) => a?.id === artistId)) continue;
       const key = baseTitle(t.name); // "Song" and "Song (Remix)" = one song
-      if (!key || byName.has(key)) continue;
+      if (!key || byName.has(key) || isListed(byName, t.name)) continue;
       byName.set(key, {
         id: t.id,
         name: t.name,
@@ -425,7 +446,7 @@ async function collectCandidates(
       if (t?.artist?.id != null && String(t.artist.id) !== artistId) continue;
       const name: string = t?.title_short || t?.title || '';
       const key = baseTitle(name);
-      if (!key || byName.has(key)) continue;
+      if (!key || byName.has(key) || isListed(byName, name)) continue;
       byName.set(key, {
         id: String(t.id),
         name,
@@ -493,30 +514,6 @@ function findItunesPreview(previews: Map<string, string>, trackName: string): st
  * punctuation, collapses whitespace. Used to verify a preview search result
  * really is the artist + track we asked for (many songs share titles).
  */
-function normalizeName(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9 ]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-/**
- * A title without decorations that vary between catalogs:
- * "DOMINOS (feat. Talha Anjum)" → "dominos", "Song - Remastered 2011" →
- * "song", "Track [Live]" → "track".
- */
-function baseTitle(value: string): string {
-  const stripped = normalizeName(
-    value
-      .replace(/\s*[([][^)\]]*[)\]]/g, ' ')
-      .replace(/\s+-\s+.*$/, ' ')
-      .replace(/\s+(feat\.?|ft\.?|featuring)\s+.*$/i, ' ')
-  );
-  return stripped || normalizeName(value);
-}
 
 /**
  * Same song title? Exact match on the base title only. (It used to accept
@@ -642,13 +639,14 @@ export async function getArtistTrackPool(
   try {
     const cap = limit * 6;
     const itunesPromise = fetchItunesPreviews(artistName);
+    const recentPromise = recentMatchSongs(artistId);
 
     // Fetch a wide slice of the catalog so we have plenty of same-artist names
     // to draw alternatives from after the playable pool is filled.
     // 1. Spotify, when this is a Spotify artist and Spotify is answering.
     let candidates: DeezerCandidate[] = [];
     if (isSpotifyId(artistId) && spotifyAvailable()) {
-      candidates = spreadAcrossAlbums(await collectSpotifyCandidates(artistId, artistName, cap));
+      candidates = freshestFirst(await collectSpotifyCandidates(artistId, artistName, cap), await recentPromise);
     }
 
     const itunes = await itunesPromise;
@@ -702,7 +700,7 @@ export async function getArtistTrackPool(
     if (candidates.length === 0) {
       const deezerId = await resolveDeezerArtistId(artistId, artistName);
       if (deezerId) {
-        candidates = spreadAcrossAlbums(await collectCandidates(deezerId, cap));
+        candidates = freshestFirst(await collectCandidates(deezerId, cap), await recentPromise);
       }
     }
     await fill(candidates);

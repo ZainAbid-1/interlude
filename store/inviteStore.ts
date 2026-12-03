@@ -39,12 +39,32 @@ interface InviteState {
 
 /** Invites expire server-side after 2 minutes; mirror that locally. */
 const OUTGOING_TTL_MS = 2 * 60 * 1000;
+/** Realtime can silently miss an event, so also ask for the answer this often. */
+const OUTGOING_POLL_MS = 3000;
 
 let channel: RealtimeChannel | null = null;
+let channelCount = 0;
 let appStateSub: NativeEventSubscription | null = null;
 let currentUser: string | null = null;
 let outgoingTimer: ReturnType<typeof setTimeout> | null = null;
+let outgoingPoll: ReturnType<typeof setInterval> | null = null;
 let incomingTimer: ReturnType<typeof setTimeout> | null = null;
+
+function stopOutgoingPoll() {
+  if (outgoingPoll) clearInterval(outgoingPoll);
+  outgoingPoll = null;
+}
+
+/** Asks the server how the challenge we're waiting on was answered. */
+async function checkOutgoing(inviteId: string) {
+  if (!supabase) return;
+  const { data } = await supabase.from('game_invites').select('status').eq('id', inviteId).maybeSingle();
+  const out = useInviteStore.getState().outgoing;
+  if (!data || !out || out.inviteId !== inviteId || out.status !== 'pending') return;
+  if (data.status !== 'pending') {
+    useInviteStore.setState({ outgoing: { ...out, status: data.status as OutgoingStatus } });
+  }
+}
 
 export const useInviteStore = create<InviteState>((set, get) => ({
   incoming: [],
@@ -56,7 +76,8 @@ export const useInviteStore = create<InviteState>((set, get) => ({
     currentUser = userId;
 
     channel = supabase
-      .channel(`invites:${userId}`)
+      // Unique per start: reusing a name that is still closing throws.
+      .channel(`invites:${userId}:${++channelCount}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'game_invites', filter: `to_id=eq.${userId}` },
@@ -92,6 +113,7 @@ export const useInviteStore = create<InviteState>((set, get) => ({
     if (outgoingTimer) clearTimeout(outgoingTimer);
     if (incomingTimer) clearTimeout(incomingTimer);
     outgoingTimer = incomingTimer = null;
+    stopOutgoingPoll();
     set({ incoming: [], outgoing: null });
   },
 
@@ -125,6 +147,13 @@ export const useInviteStore = create<InviteState>((set, get) => ({
         expiresAt,
       },
     });
+    stopOutgoingPoll();
+    const inviteId = res.data;
+    outgoingPoll = setInterval(() => {
+      const out = get().outgoing;
+      if (!out || out.inviteId !== inviteId || out.status !== 'pending') stopOutgoingPoll();
+      else void checkOutgoing(inviteId).catch(() => {});
+    }, OUTGOING_POLL_MS);
     if (outgoingTimer) clearTimeout(outgoingTimer);
     outgoingTimer = setTimeout(() => {
       const out = get().outgoing;
@@ -150,6 +179,7 @@ export const useInviteStore = create<InviteState>((set, get) => ({
     const out = get().outgoing;
     if (outgoingTimer) clearTimeout(outgoingTimer);
     outgoingTimer = null;
+    stopOutgoingPoll();
     set({ outgoing: null });
     if (out && out.status === 'pending') cancelGameInvites(out.roomId);
   },

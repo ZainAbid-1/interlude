@@ -18,6 +18,7 @@ import { AlbumCollageBackground } from '../../components/AlbumCollageBackground'
 import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { Colors, Spacing, BorderRadius } from '../../constants/theme';
 import { useAuthStore } from '../../store/authStore';
+import { goHome } from '../../lib/nav';
 import { Friend, listFriends } from '../../services/friends';
 import {
   ArtistBattle,
@@ -65,10 +66,7 @@ export default function FriendHeadToHead() {
 
   const challenge = () => {
     if (!friend) return;
-    router.navigate({
-      pathname: '/(tabs)',
-      params: { challenge: friend.id, challengeName: friend.display_name || `@${friend.username}` },
-    });
+    goHome('/(tabs)', { challenge: friend.id, challengeName: friend.display_name || `@${friend.username}` });
   };
 
   return (

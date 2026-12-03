@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { setAudioModeAsync, setIsAudioActiveAsync } from 'expo-audio';
 import {
   createClipPlayer,
+  cueClip,
   cuedAt,
   disposeClipPlayer,
   markClipDone,
@@ -33,8 +34,22 @@ const MIN_AUDIBLE_MS = 1000;
  * Consumers use it to start progress/elapsed UI so the bar never runs ahead of
  * the audible audio while the clip is still buffering.
  */
+/**
+ * Runs one action on a player. A player that was already released (the round
+ * moved on) throws; outside React that error would close the app.
+ */
+function safe<T>(fn: () => T, fallback: T): T {
+  try {
+    return fn();
+  } catch {
+    return fallback;
+  }
+}
+
 export function useClipPlayback(previewUrl: string | null, startMs: number) {
   const playerRef = useRef<AudioPlayer | null>(null);
+  /** The round asked for playback: no more positioning the clip after this. */
+  const playRequestedRef = useRef(false);
   const urlRef = useRef<string | null>(previewUrl);
   urlRef.current = previewUrl;
   const loadTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -75,25 +90,41 @@ export function useClipPlayback(previewUrl: string | null, startMs: number) {
     // buffered); otherwise create one now.
     markClipInUse(previewUrl);
     const preloaded = takeClip(previewUrl);
-    const player = preloaded ?? createClipPlayer(previewUrl);
-    console.log('[useClipPlayback] preloaded:', !!preloaded, 'loaded:', player.isLoaded);
+    let player: AudioPlayer;
+    try {
+      player = preloaded ?? createClipPlayer(previewUrl);
+    } catch (e) {
+      console.warn('[useClipPlayback] could not create a player', e);
+      markClipDone(previewUrl);
+      return;
+    }
     setClipStarted(false);
     playerRef.current = player;
+    playRequestedRef.current = false;
+    // Not positioned yet? Use the countdown to finish getting it ready.
+    if (cuedAt(previewUrl) === null) {
+      cueClip(
+        previewUrl,
+        player,
+        startMsRef.current,
+        () => playerRef.current === player && !playRequestedRef.current
+      );
+    }
 
     // The player reports play/pause/position every `updateInterval` ms. We only
     // care about the first transition into playing — that is the moment audio
     // is truly audible, which is when the on-screen progress must begin.
-    const statusSub = player.addListener(
+    const statusSub = safe(() => player.addListener(
       'playbackStatusUpdate',
       (status: AudioStatus) => {
         if (status.playing) {
           setClipStarted(true);
         }
       }
-    );
+    ), null);
 
     return () => {
-      statusSub.remove();
+      safe(() => statusSub?.remove(), undefined);
       stopClip();
       playerRef.current = null;
       markClipDone(previewUrl);
@@ -122,7 +153,7 @@ export function useClipPlayback(previewUrl: string | null, startMs: number) {
       // length (minutes) which exceeds the ~30s preview file. Seeking past
       // the end clamps to EOF → silence, so clamp to a window that still
       // fits the whole 3-second clip.
-      if (player.isLoaded && player.duration > 0) {
+      if (safe(() => player.isLoaded && player.duration > 0, false)) {
         const maxStart = Math.max(0, player.duration - CLIP_DURATION_MS / 1000 - 0.02);
         if (startSeconds > maxStart) startSeconds = maxStart;
       }
@@ -133,30 +164,30 @@ export function useClipPlayback(previewUrl: string | null, startMs: number) {
       // first second or two.
       const cue = urlRef.current ? cuedAt(urlRef.current) : null;
       if (cue != null && skipMs === 0 && Math.abs(cue - startSeconds) < 0.25) {
-        player.play();
+        safe(() => player.play(), undefined);
         if (clipTimerRef.current) clearTimeout(clipTimerRef.current);
         clipTimerRef.current = setTimeout(() => {
-          if (player.isLoaded) player.pause();
+          safe(() => player.isLoaded && player.pause(), undefined);
         }, playForMs);
         return;
       }
 
-      player
-        .seekTo(startSeconds)
+      if (playerRef.current !== player) return;
+      safe(() => player.seekTo(startSeconds), Promise.reject(new Error('released')))
         .then(() => {
-          console.log('[useClipPlayback] Playing clip from', startSeconds, 's');
-          player.play();
+          if (playerRef.current !== player) return; // round moved on meanwhile
+          safe(() => player.play(), undefined);
           if (clipTimerRef.current) clearTimeout(clipTimerRef.current);
           clipTimerRef.current = setTimeout(() => {
-            if (player.isLoaded) player.pause();
+            safe(() => player.isLoaded && player.pause(), undefined);
           }, playForMs);
         })
-        .catch((e) => {
-          console.log('[useClipPlayback] seekTo failed, playing anyway:', e);
-          player.play();
+        .catch(() => {
+          if (playerRef.current !== player) return;
+          safe(() => player.play(), undefined);
           if (clipTimerRef.current) clearTimeout(clipTimerRef.current);
           clipTimerRef.current = setTimeout(() => {
-            if (player.isLoaded) player.pause();
+            safe(() => player.isLoaded && player.pause(), undefined);
           }, playForMs);
         });
     };
@@ -169,8 +200,7 @@ export function useClipPlayback(previewUrl: string | null, startMs: number) {
     };
 
     // Immediately if already loaded and not buffering.
-    if (player.isLoaded && !player.isBuffering) {
-      console.log('[useClipPlayback] Already loaded, starting immediately');
+    if (safe(() => player.isLoaded && !player.isBuffering, false)) {
       start();
       return;
     }
@@ -179,13 +209,13 @@ export function useClipPlayback(previewUrl: string | null, startMs: number) {
     if (loadTimerRef.current) clearInterval(loadTimerRef.current);
     const startedAt = Date.now();
     loadTimerRef.current = setInterval(() => {
-      if (player.isLoaded && !player.isBuffering) {
+      if (playerRef.current !== player) {
         clearLoadTimer();
-        console.log('[useClipPlayback] Loaded after', Date.now() - startedAt, 'ms');
+      } else if (safe(() => player.isLoaded && !player.isBuffering, false)) {
+        clearLoadTimer();
         start();
       } else if (Date.now() - startedAt > LOAD_TIMEOUT_MS) {
         clearLoadTimer();
-        console.log('[useClipPlayback] Load timeout, trying to play anyway');
         // Fallback: try playing even if not fully loaded.
         start();
       }
@@ -202,9 +232,7 @@ export function useClipPlayback(previewUrl: string | null, startMs: number) {
       clipTimerRef.current = null;
     }
     const player = playerRef.current;
-    if (player?.isLoaded) {
-      player.pause();
-    }
+    if (player) safe(() => player.isLoaded && player.pause(), undefined);
   }, []);
 
   /**
@@ -214,6 +242,7 @@ export function useClipPlayback(previewUrl: string | null, startMs: number) {
   const playClip = useCallback((targetStartAt?: number) => {
     targetStartRef.current = targetStartAt ?? null;
     clipSkipRef.current = 0;
+    playRequestedRef.current = true;
     const player = playerRef.current;
     if (!player) {
       console.log('[useClipPlayback] playClip called but no player');

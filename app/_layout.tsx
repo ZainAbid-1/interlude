@@ -3,7 +3,8 @@ import '../global.css';
 import React, { useEffect } from 'react';
 import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { View } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
+import type { ErrorBoundaryProps } from 'expo-router';
 import {
   useFonts,
   Inter_400Regular,
@@ -18,6 +19,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Colors } from '../constants/theme';
 import { useAuthStore } from '../store/authStore';
 import { useInviteStore } from '../store/inviteStore';
+import { useGameStore } from '../store/gameStore';
+import { useRoomStore } from '../store/roomStore';
+import { goHome } from '../lib/nav';
 import { GameInviteBanner } from '../components/GameInviteBanner';
 import { NoticeToast } from '../components/NoticeToast';
 import { ConfirmSheet } from '../components/ConfirmSheet';
@@ -25,6 +29,42 @@ import { usePushNotifications } from '../hooks/usePushNotifications';
 
 // Keep splash visible until fonts load
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+/**
+ * Any screen that fails shows this instead of closing the whole app (a
+ * crash in a release build used to force-close Interlude). A match in
+ * progress is left properly, so the opponent isn't kept waiting.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    console.error('[app] screen failed', error);
+  }, [error]);
+  const recover = () => {
+    try {
+      const g = useGameStore.getState();
+      if (g.roomId && !g.gameOver) g.leaveMatch();
+      useRoomStore.getState().resetRoom();
+    } catch {}
+    void retry().finally(() => {
+      try {
+        goHome();
+      } catch {}
+    });
+  };
+  return (
+    <View style={{ flex: 1, backgroundColor: Colors.background, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12 }}>
+      <Text style={{ color: '#ffffff', fontSize: 20, fontWeight: '700', textAlign: 'center' }}>Something went wrong</Text>
+      <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 15, textAlign: 'center', lineHeight: 21 }}>
+        Interlude hit a problem on this screen. Your account and results are safe.
+      </Text>
+      <Pressable onPress={recover} accessibilityRole="button" style={{ marginTop: 12 }}>
+        <View style={{ height: 52, paddingHorizontal: 28, borderRadius: 26, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: '#000000', fontSize: 16, fontWeight: '700' }}>Back to Home</Text>
+        </View>
+      </Pressable>
+    </View>
+  );
+}
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
@@ -48,7 +88,14 @@ export default function RootLayout() {
   useEffect(() => {
     if (!userId) return;
     useInviteStore.getState().start(userId);
-    return () => useInviteStore.getState().stop();
+    return () => {
+      useInviteStore.getState().stop();
+      // Logged out (or another account): nothing of theirs may carry over.
+      const g = useGameStore.getState();
+      if (g.roomId && !g.gameOver) g.leaveMatch();
+      else g.resetGame();
+      useRoomStore.getState().resetRoom();
+    };
   }, [userId]);
 
   // Phone notifications: taps are acted on once signed in and past the

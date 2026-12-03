@@ -42,6 +42,8 @@ const ACTION_BUTTON_MIN = 136;
 const PLAY_MIN = 96;
 const ACTION_GAP = 8;
 
+let channelCount = 0;
+
 export default function FriendsScreen() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth, fontScale } = useWindowDimensions();
@@ -87,7 +89,9 @@ export default function FriendsScreen() {
   useEffect(() => {
     if (!supabase || !me) return;
     const ch = supabase
-      .channel(`friends:${me}`)
+      // A name of its own per mount: reusing a name that is still open throws,
+      // and an error here closes the whole app.
+      .channel(`friends:${me}:${++channelCount}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'friendships', filter: `addressee_id=eq.${me}` },

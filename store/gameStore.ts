@@ -163,7 +163,7 @@ function guestClipSignal(roundIndex: number) {
 }
 /** Longest the host waits for both phones' clip before starting round 1 / later rounds. */
 const FIRST_CLIP_WAIT_MS = 6000;
-const NEXT_CLIP_WAIT_MS = 3000;
+const NEXT_CLIP_WAIT_MS = 5000;
 
 /** Clip URL of a round, from the rounds already in the store. */
 function clipUrlOf(roundIndex: number): string | null {
@@ -278,6 +278,17 @@ async function getPool(poolId: string): Promise<LoadedPool | { error: string }> 
   const pool = await loadPool(poolId);
   if (!('error' in pool)) poolCache = { id: poolId, pool };
   return pool;
+}
+
+/**
+ * Waits until an earlier channel with this name is really closed. Rejoining a
+ * lobby straight after leaving it got the old, closing channel back, and the
+ * match could never start.
+ */
+async function releaseTopic(topic: string) {
+  const open = () => supabase?.getChannels().filter((c) => c.topic === `realtime:${topic}`) ?? [];
+  for (const ch of open()) void supabase?.removeChannel(ch).catch(() => {});
+  for (let i = 0; i < 30 && open().length > 0; i++) await sleep(100);
 }
 
 function teardownChannel() {
@@ -580,7 +591,9 @@ async function presenceTick() {
   }
   if (opponentLeftOnPurpose || useGameStore.getState().selfConnection !== 'connected') return;
   if (silent > OPPONENT_GONE_MS) {
+    const started = !!useGameStore.getState().currentRound;
     markOpponentGone('left');
+    if (!started) return; // only a lobby: nothing was lost
     // If they come back later, touchOpponent tells them the match ended.
     sendPresence('leave', 'timeout');
     lastEndNotice = Date.now();
@@ -591,6 +604,14 @@ async function presenceTick() {
 
 /** The opponent is gone for good: stop the match so nothing plays on alone. */
 function markOpponentGone(status: 'left' | 'ended') {
+  const s = useGameStore.getState();
+  if (!s.currentRound) {
+    // Still in the lobby: nobody wins or loses, just wait for them again.
+    opponentSeen = false;
+    presenceStartedAt = Date.now();
+    setOpponentStatus(s.isHost ? 'waiting' : 'absent');
+    return;
+  }
   // Final for this match: a late heartbeat must not revive a stopped game.
   opponentLeftOnPurpose = true;
   setOpponentStatus(status);
@@ -609,7 +630,8 @@ const TOUCH_MS = 8000;
 let lastTouchAt = 0;
 function touchRoom(force = false) {
   const { roomId, gameOver } = useGameStore.getState();
-  if (!supabase || !roomId || gameOver) return;
+  // Given up on this match: checking in would keep this player 'in a match'.
+  if (!supabase || !roomId || gameOver || opponentLeftOnPurpose) return;
   if (!force && Date.now() - lastTouchAt < TOUCH_MS) return;
   lastTouchAt = Date.now();
   void supabase.rpc('touch_room', { p_room: roomId }).then(
@@ -662,9 +684,13 @@ async function claimWin() {
       applyFinalRows(roomId, data as FinalRow[]);
       return;
     }
-    if (error && !/OPPONENT_STILL_HERE|network|fetch/i.test(errText(error))) return;
-    if (useGameStore.getState().roomId !== roomId) return;
+    if (useGameStore.getState().roomId !== roomId || useGameStore.getState().gameOver) return;
+    if (error && /not a player|not started/i.test(errText(error))) break;
     await sleep(5000);
+  }
+  // The server never confirmed it: end here instead of "Saving…" forever.
+  if (useGameStore.getState().roomId === roomId && !useGameStore.getState().gameOver) {
+    useGameStore.setState({ gameOver: true, forfeit: 'opponent' });
   }
 }
 
@@ -685,6 +711,7 @@ async function waitForClosedMatch() {
 /** The room was closed (by us, the other phone, or a forfeit): fetch the result. */
 let loadingFinal: string | null = null;
 async function loadFinalResults(roomId: string) {
+  if (useGameStore.getState().roomId !== roomId) return; // already left
   if (!supabase || loadingFinal === roomId || useGameStore.getState().gameOver) return;
   loadingFinal = roomId;
   try {
@@ -746,11 +773,11 @@ function resetSyncState() {
 
 /** Coalesces concurrent `prepareMatch` calls (Realtime + polling) so the host
  *  only ever generates rounds / activates the room once. */
-let activationPromise: Promise<{
-  ok: boolean;
-  error?: string;
-  startAtHost?: number;
-}> | null = null;
+type Activation = Promise<{ ok: boolean; error?: string; startAtHost?: number }>;
+let activation: { roomId: string; promise: Activation } | null = null;
+
+/** Goes up whenever a match is opened or left, so slow steps of an older one stop. */
+let matchSeq = 0;
 
 export const useGameStore = create<GameState>((set, get) => ({
   roomId: '',
@@ -794,9 +821,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
     // Realtime + the polling fallback can both fire activation; coalesce them
     // so rounds are generated exactly once.
-    if (activationPromise) return activationPromise;
+    if (activation?.roomId === roomId) return activation.promise;
+    const seq = matchSeq;
+    // The host may have left, or the opponent gone, during any wait below.
+    const stillOn = () => seq === matchSeq && get().roomId === roomId;
 
-    activationPromise = (async () => {
+    const promise: Activation = (async () => {
       const room = await fetchRoom(roomId);
       if (!room) return { ok: false, error: 'Room not found' };
 
@@ -815,6 +845,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       // Have the rounds in memory before picking the start time, so the only
       // thing eating into the lead is the activation write itself.
+      if (!stillOn()) return { ok: false, error: 'Left the room' };
       if (get().rounds.length === 0) {
         await loadRounds(roomId, room.track_pool_id);
       }
@@ -832,6 +863,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         sleep(FIRST_CLIP_WAIT_MS),
       ]);
       clearInterval(resend);
+      if (!stillOn()) return { ok: false, error: 'Left the room' };
+      if (get().opponentStatus !== 'connected') return { ok: false, error: 'Opponent left' };
 
       // round_started_at is the moment the round-1 countdown begins, on the
       // host's clock. The guest converts it with its clock offset, so even the
@@ -854,16 +887,20 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       return { ok: true, startAtHost };
     })().finally(() => {
-      activationPromise = null;
+      if (activation?.promise === promise) activation = null;
     });
+    activation = { roomId, promise };
 
-    return activationPromise;
+    return promise;
   },
 
   /** Loads rounds + pool, subscribes to realtime, starts round 1 when active. */
   initGame: async (roomId, isHost) => {
     if (!supabase) return { ok: false, error: 'Supabase is not configured' };
 
+    const seq = ++matchSeq;
+    const left = () => seq !== matchSeq;
+    const LEFT = { ok: false, error: 'Left the room' };
     clearTimers();
     clearPolling();
     teardownChannel();
@@ -873,7 +910,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     // screen ever sees its "game over" while this one is starting.
     set({ roomId, gameOver: false, forfeit: null, myRating: null, myRatingChange: null, roundResults: [] });
 
-    const playerId = (await supabase.auth.getUser()).data.user?.id ?? '';
+    const playerId =
+      (await supabase.auth.getSession()).data.session?.user.id ??
+      (await supabase.auth.getUser()).data.user?.id ??
+      '';
+    // Left while this was loading: don't quietly put the player back in.
+    if (left()) return LEFT;
 
     set({
       roomId,
@@ -903,12 +945,14 @@ export const useGameStore = create<GameState>((set, get) => ({
     });
 
     const room = await fetchRoom(roomId);
+    if (left()) return LEFT;
     if (!room) {
       set({ loading: false, error: 'Room not found' });
       return { ok: false, error: 'Room not found' };
     }
 
     const pool = await getPool(room.track_pool_id);
+    if (left()) return LEFT;
     if ('error' in pool) {
       set({ loading: false, error: pool.error });
       return { ok: false, error: pool.error };
@@ -923,9 +967,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       opponentId: isHost ? room.guest_id : room.host_id,
     });
 
+    await releaseTopic(`game:${roomId}`);
+    if (left()) return LEFT;
     subscribeGameChannel(roomId);
 
     await loadRoundsFromRoom(room);
+    if (left()) return LEFT;
 
     // Keep polling the room for the whole match — Realtime UPDATEs are not
     // guaranteed to arrive, especially if the guest joined before activation.
@@ -973,6 +1020,13 @@ export const useGameStore = create<GameState>((set, get) => ({
     // waiting out the heartbeat timeout. The channel is detached before the
     // reset and only removed once the message is out.
     const ch = gameChannel;
+    if (s.roomId && !s.isHost && !s.currentRound && !s.gameOver) {
+      // Give the seat back, so the host can invite someone else.
+      void supabase?.rpc('leave_room', { p_room: s.roomId }).then(
+        () => {},
+        () => {}
+      );
+    }
     if (ch && s.roomId && !s.gameOver) {
       gameChannel = null;
       stopPresence();
@@ -984,6 +1038,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   resetGame: () => {
+    matchSeq++;
     void clearActiveMatch();
     lastTouchAt = 0;
     clearTimers();
@@ -1047,10 +1102,14 @@ async function fetchRoom(roomId: string) {
  */
 async function maybeActivateHostRoom(room: any): Promise<boolean> {
   const s = useGameStore.getState();
-  if (!s.isHost || !s.roomId) return false;
+  if (!s.isHost || !s.roomId || s.roomId !== room.id) return false;
+  // A guest who joined and then left still holds the seat in the database:
+  // only start once their phone is actually answering.
+  if (s.opponentStatus !== 'connected') return false;
   if (room.status !== 'waiting' || !room.guest_id) return false;
   const res = await s.prepareMatch(s.roomId);
   if (!res.ok || res.startAtHost == null) return false;
+  if (useGameStore.getState().roomId !== room.id) return false;
   // Kick off round 1 right now on both phones — don't wait for our own DB
   // write to echo back through Realtime or the next poll tick.
   startRoundAsHost(1, res.startAtHost);
@@ -1104,6 +1163,7 @@ function startRoundAsHost(roundIndex: number, startAtHost: number) {
  */
 async function processActiveRoom(room: any) {
   const s = useGameStore.getState();
+  if (s.roomId !== room.id || s.gameOver) return; // left while this was loading
   if (room.status !== 'active' || room.current_round < 1) return;
   if (s.rounds.length === 0) {
     await loadRoundsFromRoom(room);
@@ -1128,7 +1188,7 @@ function pollRoomSync(roomId: string) {
       return;
     }
     const room = await fetchRoom(roomId);
-    if (!room) return;
+    if (!room || useGameStore.getState().roomId !== roomId) return;
     if (room.status === 'completed') {
       clearStartPoll();
       void loadFinalResults(roomId);
@@ -1161,6 +1221,8 @@ function pollForOpponentAnswer(roundId: string) {
       return;
     }
     const answers = await fetchRoundAnswers(roundId);
+    // The next round may have begun meanwhile: never score it with this answer.
+    if (useGameStore.getState().currentRound?.id !== roundId) return;
     const theirs = answers.find((a) => a.player_id !== s.playerId);
     if (theirs) {
       useGameStore.setState({
@@ -1180,7 +1242,7 @@ function pollForOpponentAnswer(roundId: string) {
 
 /** Room-row changes, from postgres_changes or polling. */
 function onRoomRow(room: any) {
-  if (!room) return;
+  if (!room || room.id !== useGameStore.getState().roomId) return;
   if (room.status === 'waiting') {
     // Host auto-activates as soon as the guest joins the room.
     maybeActivateHostRoom(room);
@@ -1413,6 +1475,7 @@ async function loadRounds(roomId: string, poolId: string): Promise<boolean> {
   if ('error' in pool) return false;
 
   const rounds = await fetchRoundsForRoom(roomId);
+  if (useGameStore.getState().roomId !== roomId) return false; // left meanwhile
   const trackById = new Map(pool.tracks.map((t) => [t.id, t]));
   const gameRounds: GameRound[] = (rounds ?? []).map((r) => ({
     id: r.id,
@@ -1458,6 +1521,7 @@ async function loadRoundsFromRoom(room: any) {
  */
 function beginRound(roundIndex: number, startAtHost?: number | null) {
   const state = useGameStore.getState();
+  if (!state.roomId || state.gameOver || opponentLeftOnPurpose) return;
   if (roundIndex < 1 || roundIndex > state.totalRounds) return;
   if (state.rounds.length === 0) return;
 
@@ -1480,6 +1544,12 @@ function beginRound(roundIndex: number, startAtHost?: number | null) {
     if (!upgrade) return;
   }
 
+  // From here on, silence from the opponent counts (even if this phone never
+  // heard from them): the match pauses and then ends instead of hanging.
+  if (!opponentSeen) {
+    opponentSeen = true;
+    lastOpponentSeen = Date.now();
+  }
   clearTimers();
   clearAnswerPoll();
   roundTiming = { index: roundIndex, synced: timing.synced, startAtLocal: timing.at };
@@ -1565,6 +1635,11 @@ function beginRound(roundIndex: number, startAtHost?: number | null) {
         } else if (s.currentRound?.id) {
           pollForOpponentAnswer(s.currentRound.id);
         }
+      } else if (s.roundState === 'playing' && s.currentRound) {
+        // Rejoined a round already answered: show it and wait for theirs.
+        useGameStore.setState({ roundState: 'answered' });
+        if (s.opponentAnswered) resolveRound();
+        else pollForOpponentAnswer(s.currentRound.id);
       }
       // Measured from when this callback runs, not from beginRound's `now`
       // (that made the safety timeout fire a full countdown late).
@@ -1617,6 +1692,7 @@ async function restorePastRounds(currentRound: number) {
 async function seedRoundAnswers(roundId: string) {
   const answers = await fetchRoundAnswers(roundId);
   const state = useGameStore.getState();
+  if (state.currentRound?.id !== roundId) return; // the round already moved on
   const mine = answers.find((a) => a.player_id === state.playerId);
   const theirs = answers.find((a) => a.player_id !== state.playerId);
 
@@ -1765,9 +1841,11 @@ async function finalizeMatch() {
   let { data: final, error: finalErr } = await supabase!.rpc('finalize_match', {
     p_room: state.roomId,
   });
+  if (useGameStore.getState().roomId !== state.roomId || useGameStore.getState().gameOver) return;
+  // Also retried when the network drops for a moment, so the result isn't lost.
   // The server only accepts the finish once the last round has really been
   // played; the other phone's last answer may still be on its way.
-  for (let attempt = 0; attempt < 8 && finalErr && /MATCH_NOT_FINISHED/.test(finalErr.message); attempt++) {
+  for (let attempt = 0; attempt < 8 && finalErr && finalErr.code !== 'PGRST202' && !/not a player/i.test(finalErr.message); attempt++) {
     await sleep(1500);
     if (useGameStore.getState().roomId !== state.roomId || useGameStore.getState().gameOver) return;
     ({ data: final, error: finalErr } = await supabase!.rpc('finalize_match', { p_room: state.roomId }));
