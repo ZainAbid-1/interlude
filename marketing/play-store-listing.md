@@ -30,9 +30,9 @@ Everything to paste into Play Console. Keep artist names, album covers and other
 > • Reconnects automatically if your connection drops
 > • Free, with no ads
 >
-> Every song you hear links back to Spotify and Apple Music so you can listen to the full track.
+> Every song you hear links to Apple Music so you can listen to the full track.
 >
-> Interlude is an independent fan-made game. It is not affiliated with, endorsed or sponsored by any artist, record label, Spotify, Apple or Deezer. Song information comes from Spotify; previews are streamed from iTunes and Deezer. All music belongs to its owners.
+> Interlude is an independent fan-made game. It is not affiliated with, endorsed or sponsored by any artist, record label or Apple. Song information, album covers and previews come from iTunes. All music belongs to its owners.
 
 **Category:** Games → Trivia (or Music)
 **Tags:** Music trivia, Multiplayer

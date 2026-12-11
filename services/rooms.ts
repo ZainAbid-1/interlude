@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import type { SpotifyArtist, TrackPoolItem } from './spotify';
+import type { Artist, TrackPoolItem } from './catalog';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -14,7 +14,7 @@ function generateCode(length = 6): string {
 export interface RoomPoolTrack {
   id: string;
   position: number;
-  spotify_track_id: string;
+  track_id: string;
   track_name: string;
   album_art_url: string | null;
   preview_url: string;
@@ -34,15 +34,15 @@ export interface RoomRecord {
 
 export interface RoomWithPool {
   room: RoomRecord;
-  artist: SpotifyArtist;
+  artist: Artist;
   tracks: RoomPoolTrack[];
   /** Same-artist track names for answer distractors (wider catalog). */
   options: string[];
 }
 
-function toArtist(pool: any): SpotifyArtist {
+function toArtist(pool: any): Artist {
   return {
-    id: pool.spotify_artist_id ?? '',
+    id: pool.artist_id ?? '',
     name: pool.artist_name ?? '',
     image: pool.artist_image_url ?? '',
   };
@@ -55,7 +55,7 @@ function toArtist(pool: any): SpotifyArtist {
  * the client seeks to clip_start_ms and plays 3s on demand.
  */
 export async function saveTrackPool(
-  artist: SpotifyArtist,
+  artist: Artist,
   tracks: TrackPoolItem[],
   optionNames: string[] = []
 ): Promise<{ poolId: string } | { error: string }> {
@@ -68,7 +68,7 @@ export async function saveTrackPool(
     .from('track_pools')
     .insert({
       created_by: user.user.id,
-      spotify_artist_id: artist.id,
+      artist_id: artist.id,
       artist_name: artist.name,
       artist_image_url: artist.image,
     })
@@ -79,7 +79,7 @@ export async function saveTrackPool(
   const rows = tracks.map((t, i) => ({
     track_pool_id: pool.id,
     position: i + 1,
-    spotify_track_id: t.spotifyTrackId,
+    track_id: t.trackId,
     track_name: t.trackName,
     album_art_url: t.albumArtUrl,
     preview_url: t.previewUrl,
@@ -232,13 +232,13 @@ export async function joinRoom(
 export async function loadPool(
   poolId: string
 ): Promise<
-  { artist: SpotifyArtist; tracks: RoomPoolTrack[]; options: string[] } | { error: string }
+  { artist: Artist; tracks: RoomPoolTrack[]; options: string[] } | { error: string }
 > {
   if (!supabase) return { error: 'Supabase is not configured' };
 
   const { data: pool, error: poolErr } = await supabase
     .from('track_pools')
-    .select('spotify_artist_id, artist_name, artist_image_url')
+    .select('artist_id, artist_name, artist_image_url')
     .eq('id', poolId)
     .maybeSingle();
   if (poolErr) return { error: poolErr.message };

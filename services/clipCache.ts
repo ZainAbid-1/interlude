@@ -44,7 +44,7 @@ const inUse = new Set<string>();
 
 /**
  * Previews are streamed (buffered in memory) and never written to the phone:
- * Apple's and Deezer's preview terms allow streaming only, no saved copies.
+ * Apple's preview terms allow streaming only, no saved copies.
  */
 export function createClipPlayer(url: string): AudioPlayer {
   const player = createAudioPlayer({ uri: url }, { updateInterval: 100 });

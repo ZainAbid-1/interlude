@@ -20,28 +20,16 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useIsFocused } from '@react-navigation/native';
 
-// Album art images from Spotify CDN — diverse, colorful covers
+// Official album artwork from Apple, each from the artist's own verified
+// profile, 300px: the cards are 120px.
 const ALBUM_COVERS = [
-  'https://i.scdn.co/image/ab67616d0000b273ff9ca10b55ce82ae553c8228', // After Hours - The Weeknd
-  'https://i.scdn.co/image/ab67616d0000b2739e1cfc756886ac782e363d79', // Currents - Tame Impala
-  'https://i.scdn.co/image/ab67616d0000b27317b3850ed5ea8e7c9f659c3b', // Starboy - The Weeknd
-  'https://i.scdn.co/image/ab67616d0000b2734121faee8df82c526cbab2be', // AM - Arctic Monkeys
-  'https://i.scdn.co/image/ab67616d0000b2731dacfbc31cc873d132958af9', // In Rainbows - Radiohead
-  'https://i.scdn.co/image/ab67616d0000b273b1c4b76e23414c9f20242268', // Random Access Memories - Daft Punk
-  'https://i.scdn.co/image/ab67616d0000b273e8b066f70c206551210d902b', // Blonde - Frank Ocean
-  'https://i.scdn.co/image/ab67616d0000b2738b52c6b9bc4e43d873869699', // ASTROWORLD - Travis Scott
-  'https://i.scdn.co/image/ab67616d0000b273879e9318cb9f4e05ee552ac9', // Blinding Lights Single
-  'https://i.scdn.co/image/ab67616d0000b2732df01971eb61f14fd8d518ed', // Dark Side of the Moon
-  'https://i.scdn.co/image/ab67616d0000b273d9985092cd88bffd97653b58', // Nevermind - Nirvana
-  'https://i.scdn.co/image/ab67616d0000b27354e544672baa16145d67612b', // Igor - Tyler the Creator
-  'https://i.scdn.co/image/ab67616d0000b273c5649add07ed3720be9d5526', // Kids See Ghosts
-  'https://i.scdn.co/image/ab67616d0000b2730dcf0e3ce3c1a794e4b9c746', // To Pimp a Butterfly
-  'https://i.scdn.co/image/ab67616d0000b2736c7112082b63beefffe40151', // Melodrama - Lorde
-  'https://i.scdn.co/image/ab67616d0000b273712701c5e263efc8726b1464', // Discovery - Daft Punk
-  'https://i.scdn.co/image/ab67616d0000b273407981084d79d283e24d428e', // Euphoria OST
-  'https://i.scdn.co/image/ab67616d0000b273a91c10fe9472d9bd535f37b5', // Lonerism - Tame Impala
-  'https://i.scdn.co/image/ab67616d0000b273ba5db46f4b838ef6027e6f96', // OK Computer - Radiohead
-  'https://i.scdn.co/image/ab67616d0000b2734718e2b124f79258be7571c1', // Homework - Daft Punk
+  'https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/30/66/90/306690d4-2a29-402e-e406-6b319ce7731a/886447227169.jpg/300x300bb.jpg', // ASTROWORLD - Travis Scott
+  'https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/11/36/38/1136384a-eebc-697a-c005-d890e41c0854/21UM1IM07518.rgb.jpg/300x300bb.jpg', // Certified Lover Boy - Drake
+  'https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/86/c9/bb/86c9bb30-fe3d-442e-33c1-c106c4d23705/17UMGIM88776.rgb.jpg/300x300bb.jpg', // DAMN. - Kendrick Lamar
+  'https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/6f/bc/e6/6fbce6c4-c38c-72d8-4fd0-66cfff32f679/20UMGIM12176.rgb.jpg/300x300bb.jpg', // After Hours - The Weeknd
+  'https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/e6/65/4c/e6654cb0-682e-caeb-bd48-10c030f1325e/198846672137.jpg/300x300bb.jpg', // Open Letter - Talha Anjum
+  'https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/06/bd/e1/06bde161-335b-87fa-650a-f0d04bd9f55d/5021732889621.jpg/300x300bb.jpg', // P-POP CULTURE - Karan Aujla
+  'https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/08/d9/3e/08d93e16-fe19-db92-b432-5d9824399bc9/196872019032.jpg/300x300bb.jpg', // ROCKSTAR WITHOUT A GUITAR - Umair
 ];
 
 // Warm the image cache once at module load so the covers are decoded on a
@@ -66,23 +54,23 @@ function generateCards(): CardConfig[] {
   return [
     // Row 1 - top area
     { x: -25, y: -40, rotation: -12, scale: 0.85, albumIndex: 0 },
-    { x: 200, y: -50, rotation: -5, scale: 0.9, albumIndex: 2 },
-    { x: 340, y: -30, rotation: 15, scale: 0.72, albumIndex: 4 },
+    { x: 200, y: -50, rotation: -5, scale: 0.9, albumIndex: 1 },
+    { x: 340, y: -30, rotation: 15, scale: 0.72, albumIndex: 2 },
 
     // Row 2
-    { x: -20, y: 120, rotation: 6, scale: 0.78, albumIndex: 6 },
-    { x: 150, y: 130, rotation: -9, scale: 0.88, albumIndex: 8 },
-    { x: 285, y: 90, rotation: 11, scale: 0.8, albumIndex: 10 },
+    { x: -20, y: 120, rotation: 6, scale: 0.78, albumIndex: 3 },
+    { x: 150, y: 130, rotation: -9, scale: 0.88, albumIndex: 4 },
+    { x: 285, y: 90, rotation: 11, scale: 0.8, albumIndex: 5 },
 
     // Row 3
-    { x: -30, y: 290, rotation: -14, scale: 0.9, albumIndex: 12 },
-    { x: 120, y: 300, rotation: 4, scale: 0.74, albumIndex: 14 },
-    { x: 275, y: 270, rotation: -7, scale: 0.84, albumIndex: 16 },
+    { x: -30, y: 290, rotation: -14, scale: 0.9, albumIndex: 6 },
+    { x: 120, y: 300, rotation: 4, scale: 0.74, albumIndex: 2 },
+    { x: 275, y: 270, rotation: -7, scale: 0.84, albumIndex: 0 },
 
     // Row 4
-    { x: 40, y: 470, rotation: 8, scale: 0.8, albumIndex: 18 },
-    { x: 230, y: 455, rotation: -11, scale: 0.88, albumIndex: 3 },
-    { x: 330, y: 520, rotation: 12, scale: 0.7, albumIndex: 5 },
+    { x: 40, y: 470, rotation: 8, scale: 0.8, albumIndex: 5 },
+    { x: 230, y: 455, rotation: -11, scale: 0.88, albumIndex: 1 },
+    { x: 330, y: 520, rotation: 12, scale: 0.7, albumIndex: 3 },
   ];
 }
 

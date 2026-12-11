@@ -17,8 +17,8 @@ create index if not exists match_results_player_idx on public.match_results (pla
 create index if not exists rooms_completed_pool_idx
   on public.rooms (track_pool_id, created_at) where status = 'completed';
 
--- One board per artist, whether the song list came from Spotify or the
--- Deezer fallback (their artist ids differ): group by the normalised name.
+-- One board per artist, whatever catalog the song list came from (their
+-- artist ids differ): group by the normalised name.
 create or replace function public.lb_artist_key(p_name text)
 returns text
 language sql immutable
@@ -41,7 +41,7 @@ language sql stable security definer set search_path = public
 as $$
   with m as (
     select public.lb_artist_key(tp.artist_name) as k,
-           tp.artist_name, tp.artist_image_url, tp.spotify_artist_id,
+           tp.artist_name, tp.artist_image_url,
            r.id as room_id, r.created_at, mr.player_id, mr.total_score
     from match_results mr
     join rooms r on r.id = mr.room_id and r.status = 'completed'
@@ -58,12 +58,11 @@ as $$
     group by m.k
   ),
   look as (
-    -- Name and photo from the newest list that has a photo, Spotify first.
+    -- Name and photo from the newest list that has a photo.
     select distinct on (m.k) m.k, m.artist_name, m.artist_image_url
     from m
     order by m.k,
              (coalesce(m.artist_image_url, '') <> '') desc,
-             (m.spotify_artist_id ~ '^[0-9A-Za-z]{22}$') desc,
              m.created_at desc
   )
   select a.k, btrim(look.artist_name), look.artist_image_url, a.matches, a.my_matches, a.my_best

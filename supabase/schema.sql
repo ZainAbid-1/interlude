@@ -10,7 +10,6 @@ create table if not exists profiles (
   id            uuid primary key references auth.users (id) on delete cascade,
   display_name  text,
   avatar_url    text,
-  spotify_user_id text,
   created_at    timestamptz not null default now()
 );
 
@@ -18,7 +17,7 @@ create table if not exists profiles (
 create table if not exists public.track_pools (
   id                uuid primary key default gen_random_uuid(),
   created_by        uuid references public.profiles (id) on delete cascade,
-  spotify_artist_id text not null,
+  artist_id         text not null,
   artist_name       text not null,
   artist_image_url  text,
   created_at        timestamptz not null default now()
@@ -28,7 +27,7 @@ create table if not exists public.track_pool_tracks (
   id                uuid primary key default gen_random_uuid(),
   track_pool_id     uuid not null references public.track_pools (id) on delete cascade,
   position          int not null check (position between 1 and 10),
-  spotify_track_id  text not null,
+  track_id          text not null,
   track_name        text not null,
   album_art_url     text,
   preview_url       text not null,

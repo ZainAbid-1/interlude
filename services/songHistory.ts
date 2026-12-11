@@ -14,8 +14,8 @@ export async function recentMatchSongs(artistId: string): Promise<string[][]> {
   try {
     const { data, error } = await supabase
       .from('rooms')
-      .select('created_at, track_pools!inner(spotify_artist_id, track_pool_tracks(track_name))')
-      .eq('track_pools.spotify_artist_id', artistId)
+      .select('created_at, track_pools!inner(artist_id, track_pool_tracks(track_name))')
+      .eq('track_pools.artist_id', artistId)
       .neq('status', 'waiting')
       .order('created_at', { ascending: false })
       .limit(HISTORY_MATCHES);

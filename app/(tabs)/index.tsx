@@ -42,8 +42,8 @@ import { isRoomUsed } from '../../services/rooms';
 import { GlassCard } from '../../components/GlassCard';
 import { AlbumCollageBackground } from '../../components/AlbumCollageBackground';
 import { RoomCodeInput } from '../../components/RoomCodeInput';
-import { searchArtists, FALLBACK_TOP_ARTISTS } from '../../services/spotify';
-import type { SpotifyArtist } from '../../services/spotify';
+import { searchArtists } from '../../services/catalog';
+import type { Artist } from '../../services/catalog';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { useAuthStore } from '../../store/authStore';
 import { useRoomStore } from '../../store/roomStore';
@@ -89,11 +89,12 @@ export default function HomeScreen() {
   const [showCreate, setShowCreate] = useState(() => !!openRoomArtist());
   const [copied, setCopied] = useState(false);
 
-  const [chosenArtist, setChosenArtist] = useState<SpotifyArtist | null>(openRoomArtist);
+  const [chosenArtist, setChosenArtist] = useState<Artist | null>(openRoomArtist);
   const [searchActive, setSearchActive] = useState(() => !openRoomArtist());
   const [artistQuery, setArtistQuery] = useState('');
-  const [artistMatches, setArtistMatches] = useState<SpotifyArtist[]>([]);
+  const [artistMatches, setArtistMatches] = useState<Artist[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
 
   const roomCode = useRoomStore((s) => s.roomCode);
   const creatingRoom = useRoomStore((s) => s.creatingRoom);
@@ -183,14 +184,22 @@ export default function HomeScreen() {
     if (!query) {
       setArtistMatches([]);
       setSearching(false);
+      setSearchFailed(false);
       return;
     }
     let cancelled = false;
     setSearching(true);
     const timer = setTimeout(async () => {
-      const results = await searchArtists(query, 6);
+      let results: Artist[] = [];
+      let failed = false;
+      try {
+        results = await searchArtists(query, 6);
+      } catch {
+        failed = true;
+      }
       if (!cancelled) {
         setArtistMatches(results);
+        setSearchFailed(failed);
         setSearching(false);
       }
     }, 450);
@@ -231,7 +240,7 @@ export default function HomeScreen() {
     router.push('/game');
   };
 
-  const selectArtist = async (artist: SpotifyArtist) => {
+  const selectArtist = async (artist: Artist) => {
     setChosenArtist(artist);
     setSearchActive(false);
     setArtistQuery('');
@@ -369,7 +378,7 @@ export default function HomeScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      {/* Spotify-aesthetic album collage background */}
+      {/* Album collage background */}
       <AlbumCollageBackground />
 
       <KeyboardAvoidingView 
@@ -510,7 +519,11 @@ export default function HomeScreen() {
                       </View>
                     ) : (
                       <Text style={styles.searchStatus}>
-                        {searching ? 'Searching...' : 'No artists found. Try another spelling.'}
+                        {searching
+                          ? 'Searching...'
+                          : searchFailed
+                            ? "Couldn't reach Apple Music. Try again in a moment."
+                            : 'No artists found. Try another spelling.'}
                       </Text>
                     )
                   ) : (

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import type { SpotifyArtist } from '../services/spotify';
-import { getArtistTrackPool } from '../services/spotify';
+import type { Artist } from '../services/catalog';
+import { getArtistTrackPool } from '../services/catalog';
 import {
   saveTrackPool,
   createRoom as createRoomRow,
@@ -22,7 +22,7 @@ interface RoomState {
   artistName: string;
   artistImage: string;
   /** The artist this host built the room for (null when joined as guest). */
-  artist: SpotifyArtist | null;
+  artist: Artist | null;
   /** When this phone made the room (ms); codes stop working after 30 min. */
   createdAt: number;
 
@@ -41,7 +41,7 @@ interface RoomState {
   roomError: string | null;
 
   // Actions (Supabase-backed)
-  createRoom: (artist: SpotifyArtist) => Promise<{ ok: boolean; error?: string }>;
+  createRoom: (artist: Artist) => Promise<{ ok: boolean; error?: string }>;
   joinRoom: (code: string) => Promise<{ ok: boolean; error?: string }>;
   /** Reloads a match this player is in from the server (rejoining after a crash). */
   resumeRoom: (roomId: string) => Promise<{ ok: boolean; error?: string }>;
@@ -125,7 +125,7 @@ export const useRoomStore = create<RoomState>((set, get) => ({
       poolTracks: pool.tracks.map((t, i) => ({
         id: '',
         position: i + 1,
-        spotify_track_id: t.spotifyTrackId,
+        track_id: t.trackId,
         track_name: t.trackName,
         album_art_url: t.albumArtUrl,
         preview_url: t.previewUrl,

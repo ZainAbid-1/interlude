@@ -1,6 +1,6 @@
 # Interlude Privacy Policy
 
-_Last updated: 26 November 2026_
+_Last updated: 11 December 2026_
 
 Interlude ("the app") is a free, two-player music guessing game made by an independent developer. This policy explains what the app collects, why, and how you can delete it. Questions: **Zainabid7272@gmail.com**.
 
@@ -24,7 +24,7 @@ Your data is used only to run Interlude. It is never sold. It is processed by th
 - **Supabase**: stores your account and game data.
 - **Google**: sign-in.
 - **Expo and Firebase Cloud Messaging**: deliver notifications, only if you turn them on.
-- **Spotify, Apple (iTunes) and Deezer**: the app looks up artist and song information and streams 30-second previews from them. These requests don't include your name or email.
+- **Apple (iTunes)**: the app looks up artists, songs and album covers and streams 30-second previews from Apple. These requests don't include your name or email.
 
 Other players can see your display name, username, photo, and your scores and rating on leaderboards. You can hide yourself from player search and the global leaderboard in **Settings → Show me in player search**.
 
@@ -47,7 +47,7 @@ Interlude isn't directed at children under 13, and we don't knowingly collect th
 
 ## Music
 
-Interlude is an independent fan-made game. It is not affiliated with, endorsed or sponsored by any artist, record label, Spotify, Apple or Deezer. Song information comes from Spotify, and previews are streamed from iTunes and Deezer; all music belongs to its owners. Rights holders can contact **Zainabid7272@gmail.com** and we'll respond promptly.
+Interlude is an independent fan-made game. It is not affiliated with, endorsed or sponsored by any artist, record label or Apple. Song information, album covers and previews come from iTunes; all music belongs to its owners. Rights holders can contact **Zainabid7272@gmail.com** and we'll respond promptly.
 
 ## Changes
 

@@ -16,7 +16,7 @@ Interlude is a real-time, two-player music guessing game for Android and iOS. Pi
 
 ## Features
 
-- **Any artist.** Search Spotify's catalog and build a 10-song match from that artist's tracks.
+- **Any artist.** Search Apple's catalog and build a 10-song match from that artist's tracks.
 - **Real-time head-to-head.** Both phones hear the same clip at the same moment, synced to the host's clock.
 - **Challenge friends with one tap.** No codes needed: your friend gets a pop-up and joins instantly. Room codes are still there for anyone else.
 - **Friends and usernames.** Search players by username or name, send requests, and track your record against each friend.
@@ -101,7 +101,7 @@ The speed bonus is `100 − floor(ms × 100 / 8000)`: answer instantly for the f
 | Audio | expo-audio |
 | Backend | [Supabase](https://supabase.com): Postgres, Row Level Security, Realtime, Edge Functions |
 | Auth | Google sign-in through Supabase Auth |
-| Music data | Spotify Web API (through an Edge Function), iTunes previews, Deezer as a fallback |
+| Music data | Apple's iTunes Search API: artists, songs, album covers and previews (no key needed) |
 
 ---
 
@@ -116,11 +116,11 @@ app/                    Screens (expo-router)
   login.tsx, username.tsx, callback.tsx
 components/             Reusable UI (GlassCard, AnswerButton, PlayerAvatar, GameInviteBanner, ...)
 hooks/useClipPlayback.ts  Plays the 3-second clip in sync on both phones
-services/               Talks to Supabase / Spotify (rooms, rounds, friends, invites, leaderboard, clip cache)
+services/               Talks to Supabase / Apple's catalog (rooms, rounds, friends, invites, leaderboard, clip cache)
 store/                  zustand stores (auth, room, game, invites)
 lib/supabase.ts         Supabase client, Realtime heartbeat
 constants/              Theme tokens, wordmark sizing
-supabase/               SQL migrations + the Spotify Edge Function
+supabase/               SQL migrations + Edge Functions
 docs/screenshots/       Images used in this README
 ```
 
@@ -131,7 +131,7 @@ docs/screenshots/       Images used in this README
 ```
  Phone A (host)                 Supabase                     Phone B (guest)
  ─────────────                  ────────                     ───────────────
- pick artist ──► Edge Function ──► Spotify API
+ pick artist ──────────────────► iTunes Search API (Apple)
  save song list ─────────────► Postgres (RLS)
  create room ────────────────► rooms
                                     ◄──────────── join_room(code)   (or tap a challenge)
@@ -145,7 +145,7 @@ docs/screenshots/       Images used in this README
 - **The host drives the match.** Round starts are sent in the host's clock, and each phone converts them using an NTP-style clock offset, so both hear the clip at the same instant.
 - **Realtime broadcast** carries round starts and answers instantly. The database is the fallback, used when a broadcast is missed.
 - **Presence heartbeats** detect when the other player drops or leaves. The match pauses and resyncs on reconnect, and answers made while offline are queued and retried.
-- **Security:** every table has Row Level Security. Players can only read rooms they're in, answers are graded by a database trigger, results are written only by `finalize_match`, and the Spotify secret never leaves the server.
+- **Security:** every table has Row Level Security. Players can only read rooms they're in, answers are graded by a database trigger, and results are written only by `finalize_match`.
 
 ---
 
@@ -155,7 +155,6 @@ docs/screenshots/       Images used in this README
 
 - Node.js 18+
 - A [Supabase](https://supabase.com) project
-- A [Spotify developer app](https://developer.spotify.com/dashboard) (client ID + secret)
 - An [Expo](https://expo.dev) account (for building with EAS)
 - An Android or iOS device with a **development build** installed (this app uses native modules, so Expo Go won't work)
 
@@ -176,7 +175,7 @@ EXPO_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
 EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
 ```
 
-Both values are on your Supabase dashboard under **Project Settings → API**. The anon key is public by design; Row Level Security is what protects the data. **Never** put the Spotify secret in `.env`, because `EXPO_PUBLIC_*` values are bundled into the app.
+Both values are on your Supabase dashboard under **Project Settings → API**. The anon key is public by design; Row Level Security is what protects the data. Never put a secret in `.env`, because `EXPO_PUBLIC_*` values are bundled into the app.
 
 ### 3. Database
 
@@ -197,25 +196,16 @@ In the Supabase **SQL editor**, run these files from `supabase/` **in this order
 | 11 | `account_deletion.sql` | Lets players delete their account from Settings (required by Google Play) |
 | 12 | `lobby_fixes.sql` | "In a match" counts only the player's own phone; guests who leave a lobby free their seat |
 
-All files are safe to run more than once. Keep `match_integrity.sql` and then `lobby_fixes.sql` last: they replace functions from earlier files, so if you ever re-run `elo.sql` or `match_integrity.sql`, run the files after it again. `add_pool_options.sql` and `leaderboard_week_fix.sql` are upgrades for older databases and aren't needed on a fresh install.
+All files are safe to run more than once. Keep `match_integrity.sql` and then `lobby_fixes.sql` last: they replace functions from earlier files, so if you ever re-run `elo.sql` or `match_integrity.sql`, run the files after it again. `add_pool_options.sql`, `leaderboard_week_fix.sql` and `remove_spotify.sql` are upgrades for older databases and aren't needed on a fresh install.
 
 Then, in Supabase:
 - **Authentication → Providers:** enable **Google**.
 - **Authentication → URL Configuration:** add `interlude://callback` to the redirect URLs.
 - **Database → Replication:** make sure Realtime is on for `rooms`, `friendships` and `game_invites`. The SQL files add them to the `supabase_realtime` publication.
 
-### 4. Spotify Edge Function
+### 4. Music catalog
 
-The app never sees the Spotify secret: it calls a Supabase Edge Function that holds it.
-
-```bash
-npx supabase login
-npx supabase link --project-ref YOUR-PROJECT-REF
-npx supabase secrets set SPOTIFY_CLIENT_ID=your-client-id SPOTIFY_CLIENT_SECRET=your-client-secret
-npx supabase functions deploy spotify
-```
-
-The function only lets signed-in players through, and only for the read-only endpoints the game uses.
+Nothing to set up. Artists, songs, album covers and 30-second previews come from Apple's public [iTunes Search API](https://performance-partners.apple.com/search-api), called straight from the phone. Only real artists and their own releases are used, and artist search is ranked by popularity (see `services/catalog.ts`).
 
 ### 5. Phone notifications (Android)
 
@@ -267,4 +257,4 @@ EAS prints a download link and a QR code when the build finishes. Add the same `
 
 ## Credits
 
-Song data from the [Spotify Web API](https://developer.spotify.com/documentation/web-api). Audio previews from Apple iTunes Search, with [Deezer](https://developers.deezer.com) as a fallback. Interlude is not affiliated with Spotify, Apple or Deezer.
+Song data, album covers and audio previews from Apple's [iTunes Search API](https://performance-partners.apple.com/search-api). Interlude is not affiliated with Apple.

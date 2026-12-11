@@ -27,7 +27,7 @@ import { goHome } from '../lib/nav';
 import { songLinks, previewCredit, NOT_AFFILIATED } from '../services/musicLinks';
 
 /** "Listen on …" link to the full song (credits the source, sends fans to the artist). */
-function ListenButton({ icon, label, url }: { icon: 'spotify' | 'apple'; label: string; url: string }) {
+function ListenButton({ icon, label, url }: { icon: 'apple'; label: string; url: string }) {
   return (
     <Pressable
       onPress={() => Linking.openURL(url).catch(() => {})}
@@ -211,11 +211,6 @@ export default function ResultsScreen() {
                                 <>
                                   <Text style={styles.roundCredit}>{previewCredit(track)}</Text>
                                   <View style={styles.listenRow}>
-                                    <ListenButton
-                                      icon="spotify"
-                                      label="Spotify"
-                                      url={songLinks(track, artistName).spotify}
-                                    />
                                     <ListenButton
                                       icon="apple"
                                       label="Apple Music"
