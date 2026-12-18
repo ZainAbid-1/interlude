@@ -6,6 +6,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -21,6 +22,9 @@ interface AnswerButtonProps {
   state: AnswerState;
   onPress: () => void;
   disabled?: boolean;
+  /** Position among the options (1-based), read out by screen readers. */
+  position?: number;
+  total?: number;
 }
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -33,6 +37,8 @@ export function AnswerButton({
   state,
   onPress,
   disabled = false,
+  position,
+  total,
 }: AnswerButtonProps) {
   const scale = useSharedValue(1);
 
@@ -50,6 +56,16 @@ export function AnswerButton({
 
   const stateStyles = getStateStyles(state);
 
+  // Right/wrong is shown by a shape as well as a colour, so colour-blind
+  // players can still tell them apart.
+  const mark =
+    state === 'correct' ? 'check-circle' : state === 'incorrect' ? 'close-circle' : null;
+
+  // What a screen reader says for this button.
+  const where = position && total ? `Option ${position} of ${total}: ` : '';
+  const verdict =
+    state === 'correct' ? '. Correct answer' : state === 'incorrect' ? '. Your answer, wrong' : '';
+
   return (
     <AnimatedPressable
       onPress={onPress}
@@ -57,6 +73,9 @@ export function AnswerButton({
       onPressOut={handlePressOut}
       disabled={disabled}
       style={[animatedStyle, styles.wrapper]}
+      accessibilityRole="button"
+      accessibilityLabel={`${where}${label}${verdict}`}
+      accessibilityState={{ disabled }}
     >
       <BlurView
         intensity={30}
@@ -77,6 +96,14 @@ export function AnswerButton({
         >
           {label}
         </Text>
+        {mark ? (
+          <MaterialCommunityIcons
+            name={mark}
+            size={20}
+            color={stateStyles.text.color}
+            style={styles.mark}
+          />
+        ) : null}
       </Animated.View>
     </AnimatedPressable>
   );
@@ -145,6 +172,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 70,
+  },
+  mark: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
   },
   label: {
     fontFamily: 'Inter',

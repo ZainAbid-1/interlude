@@ -25,6 +25,7 @@ import { goHome } from '../lib/nav';
 import { GameInviteBanner } from '../components/GameInviteBanner';
 import { NoticeToast } from '../components/NoticeToast';
 import { ConfirmSheet } from '../components/ConfirmSheet';
+import { HowToPlaySheet } from '../components/HowToPlaySheet';
 import { usePushNotifications } from '../hooks/usePushNotifications';
 
 // Keep splash visible until fonts load
@@ -146,6 +147,7 @@ export default function RootLayout() {
       <GameInviteBanner />
       <NoticeToast />
       <ConfirmSheet />
+      <HowToPlaySheet />
     </GestureHandlerRootView>
   );
 }

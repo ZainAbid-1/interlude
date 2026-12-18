@@ -21,6 +21,7 @@ import { supabase } from '../../lib/supabase';
 import { GlassCard } from '../../components/GlassCard';
 import { ToggleSwitch } from '../../components/ToggleSwitch';
 import { haptic } from '../../lib/haptics';
+import { openHowToPlay } from '../../components/HowToPlaySheet';
 import { notify, confirm } from '../../store/noticeStore';
 import { getPushPermission, requestPushPermission, registerPush, type PushPermission } from '../../services/push';
 import { AlbumCollageBackground } from '../../components/AlbumCollageBackground';
@@ -347,8 +348,16 @@ export default function SettingsScreen() {
           <SectionLabel>Help</SectionLabel>
           <GlassCard borderRadius={20} padding={0}>
             <Row
+              icon="help-circle-outline"
+              title="How to play"
+              hint="The game in three steps"
+              chevron="chevron-forward"
+              onPress={openHowToPlay}
+            />
+            <Row
               icon="trophy-outline"
               title="How scoring works"
+              divider
               hint="Points, speed bonus and rankings"
               chevron={showScoring ? 'chevron-up' : 'chevron-down'}
               onPress={() => setShowScoring((v) => !v)}

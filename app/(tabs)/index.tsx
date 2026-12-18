@@ -37,6 +37,7 @@ import * as Clipboard from 'expo-clipboard';
 import { notify, confirm } from '../../store/noticeStore';
 import { offerPushNotifications } from '../../services/push';
 import { offerRejoin } from '../../services/rejoin';
+import { showHowToPlayOnce } from '../../components/HowToPlaySheet';
 import { isRoomUsed } from '../../services/rooms';
 
 import { GlassCard } from '../../components/GlassCard';
@@ -124,11 +125,14 @@ export default function HomeScreen() {
           if (used && now.roomId === checked && !useGameStore.getState().roomId) now.resetRoom();
         });
       }
-      void offerRejoin().then(() => {
-        // First launch after sign-in: ask for notifications up front, since
-        // challenges reach friends through them. Asked at most once a week.
-        if (useAuthStore.getState().session) void offerPushNotifications('welcome');
-      });
+      void offerRejoin()
+        // First time on this phone: explain the game before anything else.
+        .then(() => showHowToPlayOnce())
+        .then(() => {
+          // First launch after sign-in: ask for notifications up front, since
+          // challenges reach friends through them. Asked at most once a week.
+          if (useAuthStore.getState().session) void offerPushNotifications('welcome');
+        });
     }, [])
   );
 

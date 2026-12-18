@@ -9,8 +9,11 @@ import {
   ActivityIndicator,
   ScrollView,
   BackHandler,
+  AccessibilityInfo,
 } from 'react-native';
 import { router } from 'expo-router';
+import { haptic } from '../lib/haptics';
+import { openHowToPlay } from '../components/HowToPlaySheet';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -335,6 +338,24 @@ export default function GameScreen() {
     };
   }, [roundState, handleTimeout]);
 
+  // Once per round: say the outcome out loud for screen-reader users and
+  // buzz the phone.
+  const announcedRoundRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (isCorrect === null || !currentRound) return;
+    if (roundState !== 'answered' && roundState !== 'result') return;
+    if (announcedRoundRef.current === currentRoundIndex) return;
+    announcedRoundRef.current = currentRoundIndex;
+    // A buzz you can feel: success for right, warning for wrong.
+    if (isCorrect) haptic.success();
+    else haptic.error();
+    AccessibilityInfo.announceForAccessibility(
+      isCorrect
+        ? `Correct, plus ${pointsAwarded} points`
+        : `Not this time. The answer was ${currentRound.correctAnswer}`
+    );
+  }, [isCorrect, roundState, currentRoundIndex, currentRound, pointsAwarded]);
+
   const getButtonState = (option: string): AnswerState => {
     if (roundState === 'playing' || roundState === 'countdown') return 'default';
 
@@ -440,11 +461,27 @@ export default function GameScreen() {
           >
             <Ionicons name="close" size={24} color={Colors.primary} />
           </Pressable>
-          <Text style={styles.roundCounter}>
+          <Text
+            style={styles.roundCounter}
+            accessibilityLabel={`Round ${currentRoundIndex} of ${totalRounds}`}
+          >
             {currentRoundIndex}/{totalRounds}
           </Text>
+          <Pressable
+            onPress={openHowToPlay}
+            hitSlop={10}
+            style={styles.helpButton}
+            accessibilityRole="button"
+            accessibilityLabel="How to play"
+          >
+            <Ionicons name="help-circle-outline" size={22} color={Colors.textSubtle} />
+          </Pressable>
         </View>
-        <Animated.View style={[styles.scoreContainer, scoreAnimStyle]}>
+        <Animated.View
+          style={[styles.scoreContainer, scoreAnimStyle]}
+          accessible
+          accessibilityLabel={`Score: you ${playerScore}, opponent ${opponentScore}`}
+        >
           <View style={styles.scoreBlock}>
             <Text style={styles.scoreLabel}>You</Text>
             <Text style={styles.scoreValue}>{playerScore}</Text>
@@ -553,12 +590,16 @@ export default function GameScreen() {
                 label={currentRound.options[0]}
                 state={getButtonState(currentRound.options[0])}
                 onPress={() => handleAnswer(currentRound.options[0])}
+                position={1}
+                total={4}
                 disabled={roundState !== 'playing'}
               />
               <AnswerButton
                 label={currentRound.options[1]}
                 state={getButtonState(currentRound.options[1])}
                 onPress={() => handleAnswer(currentRound.options[1])}
+                position={2}
+                total={4}
                 disabled={roundState !== 'playing'}
               />
             </View>
@@ -567,12 +608,16 @@ export default function GameScreen() {
                 label={currentRound.options[2]}
                 state={getButtonState(currentRound.options[2])}
                 onPress={() => handleAnswer(currentRound.options[2])}
+                position={3}
+                total={4}
                 disabled={roundState !== 'playing'}
               />
               <AnswerButton
                 label={currentRound.options[3]}
                 state={getButtonState(currentRound.options[3])}
                 onPress={() => handleAnswer(currentRound.options[3])}
+                position={4}
+                total={4}
                 disabled={roundState !== 'playing'}
               />
             </View>
@@ -709,6 +754,10 @@ function ConnectionOverlay({ onExit }: { onExit: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  helpButton: {
+    marginLeft: 6,
+    padding: 4,
+  },
   screen: {
     flex: 1,
     backgroundColor: Colors.background,

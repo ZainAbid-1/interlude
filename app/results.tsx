@@ -129,7 +129,7 @@ export default function ResultsScreen() {
           <View style={styles.outcomeIcon}>
             <MaterialCommunityIcons name={outcomeIcon} size={48} color={Colors.primary} />
           </View>
-          <Text style={styles.outcomeText}>{outcomeText}</Text>
+          <Text style={styles.outcomeText} accessibilityRole="header">{outcomeText}</Text>
           <Text style={styles.outcomeSubtext}>
             {forfeit === 'opponent'
               ? 'Your opponent left the match'
@@ -142,7 +142,11 @@ export default function ResultsScreen() {
         {/* Score Comparison */}
         <Animated.View entering={FadeInDown.delay(400).duration(500)}>
           <GlassCard borderRadius={24}>
-            <View style={styles.scoreRow}>
+            <View
+              style={styles.scoreRow}
+              accessible
+              accessibilityLabel={`Final score: you ${playerScore}, ${playerCorrectCount} of ${totalRounds} correct. Opponent ${opponentScore}, ${opponentCorrectCount} of ${totalRounds} correct.`}
+            >
               <View style={styles.scorePlayerBlock}>
                 <Text style={styles.scorePlayerLabel}>You</Text>
                 <Text style={styles.scorePlayerValue}>{playerScore}</Text>
@@ -164,7 +168,11 @@ export default function ResultsScreen() {
               </View>
             </View>
             {myRating != null ? (
-              <View style={styles.ratingRow}>
+              <View
+                style={styles.ratingRow}
+                accessible
+                accessibilityLabel={`Rating ${myRating}${myRatingChange ? (myRatingChange > 0 ? `, up ${myRatingChange}` : `, down ${-myRatingChange}`) : ''}`}
+              >
                 <Text style={styles.ratingLabel}>Rating</Text>
                 <Text style={styles.ratingValue}>{myRating.toLocaleString('en-US')}</Text>
                 {myRatingChange != null && myRatingChange !== 0 ? (
@@ -194,7 +202,7 @@ export default function ResultsScreen() {
                 <GlassCard borderRadius={16} padding={16}>
                   <View style={styles.roundRow}>
                     <View style={styles.roundLeft}>
-                      <Text style={styles.roundIndex}>R{result.roundIndex}</Text>
+                      <Text style={styles.roundIndex} accessibilityLabel={`Round ${result.roundIndex}`}>R{result.roundIndex}</Text>
                       <View style={{ flex: 1, paddingRight: 8 }}>
                         {(() => {
                           const track = rounds.find((r) => r.roundIndex === result.roundIndex)?.track;
@@ -225,7 +233,11 @@ export default function ResultsScreen() {
                       </View>
                     </View>
                     <View style={styles.roundRight}>
-                      <View style={styles.roundScoreRow}>
+                      <View
+                        style={styles.roundScoreRow}
+                        accessible
+                        accessibilityLabel={`${result.playerCorrect ? 'Correct' : 'Wrong'}, ${result.playerPoints} points`}
+                      >
                         <MaterialCommunityIcons
                           name={
                             result.playerCorrect
@@ -258,7 +270,12 @@ export default function ResultsScreen() {
           entering={FadeInDown.delay(800).duration(500)}
           style={styles.actions}
         >
-          <Pressable style={styles.primaryButton} onPress={handlePlayAgain}>
+          <Pressable
+            style={styles.primaryButton}
+            onPress={handlePlayAgain}
+            accessibilityRole="button"
+            accessibilityLabel="Play again"
+          >
             <MaterialCommunityIcons
               name="replay"
               size={20}
@@ -269,6 +286,8 @@ export default function ResultsScreen() {
           <Pressable
             style={styles.secondaryButton}
             onPress={leaveResults}
+            accessibilityRole="button"
+            accessibilityLabel="Back to Home"
           >
             <Text style={styles.secondaryButtonText}>Back to Home</Text>
           </Pressable>
