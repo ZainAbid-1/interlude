@@ -5,7 +5,6 @@ import {
   ScrollView,
   Pressable,
   StyleSheet,
-  Dimensions,
   Image,
   Share,
   TextInput,
@@ -21,17 +20,7 @@ import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { listFriends, Friend } from '../../services/friends';
 import { useInviteStore } from '../../store/inviteStore';
 import { useGameStore } from '../../store/gameStore';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withRepeat,
-  withSequence,
-  withTiming,
-  withDelay,
-  FadeInDown,
-  Easing,
-  interpolate,
-} from 'react-native-reanimated';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
@@ -50,8 +39,6 @@ import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { useAuthStore } from '../../store/authStore';
 import { useRoomStore } from '../../store/roomStore';
 import { Colors, Spacing, BorderRadius } from '../../constants/theme';
-
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 // The wordmark shares its row with the profile pill (140 max + 8 margin).
 // If the full pill would squeeze the logo under 40px, the pill shows only
@@ -877,86 +864,6 @@ export default function HomeScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
-  );
-}
-
-// ─── Floating particle accents ────────────────────────────────────────
-const PARTICLE_COUNT = 8;
-
-function FloatingParticles() {
-  const particles = React.useMemo(() => {
-    return Array.from({ length: PARTICLE_COUNT }, (_, i) => ({
-      id: i,
-      x: (i * 47 + 13) % SCREEN_WIDTH,
-      y: (i * 89 + 31) % (SCREEN_HEIGHT * 0.6),
-      size: 2 + (i % 3) * 1.5,
-      delay: i * 400,
-      duration: 3000 + (i % 4) * 1000,
-      color: i % 3 === 0
-        ? 'rgba(255, 255, 255, 0.35)'
-        : i % 3 === 1
-          ? 'rgba(200, 200, 200, 0.3)'
-          : 'rgba(255, 255, 255, 0.3)',
-    }));
-  }, []);
-
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {particles.map((p) => (
-        <FloatingDot key={p.id} config={p} />
-      ))}
-    </View>
-  );
-}
-
-function FloatingDot({ config }: { config: any }) {
-  const anim = useSharedValue(0);
-
-  useEffect(() => {
-    anim.value = withDelay(
-      config.delay,
-      withRepeat(
-        withSequence(
-          withTiming(1, {
-            duration: config.duration,
-            easing: Easing.inOut(Easing.sin),
-          }),
-          withTiming(0, {
-            duration: config.duration,
-            easing: Easing.inOut(Easing.sin),
-          })
-        ),
-        -1,
-        true
-      )
-    );
-  }, []);
-
-  const dotStyle = useAnimatedStyle(() => {
-    const translateY = interpolate(anim.value, [0, 1], [0, -20]);
-    const opacity = interpolate(anim.value, [0, 0.5, 1], [0.2, 0.8, 0.2]);
-
-    return {
-      transform: [{ translateY }],
-      opacity,
-    };
-  });
-
-  return (
-    <Animated.View
-      style={[
-        {
-          position: 'absolute',
-          left: config.x,
-          top: config.y,
-          width: config.size,
-          height: config.size,
-          borderRadius: config.size / 2,
-          backgroundColor: config.color,
-        },
-        dotStyle,
-      ]}
-    />
   );
 }
 

@@ -1,24 +1,6 @@
-import React, { memo, useEffect, useMemo, useState } from 'react';
-import {
-  View,
-  Image,
-  StyleSheet,
-  AccessibilityInfo,
-  Platform,
-} from 'react-native';
+import React, { memo, useMemo } from 'react';
+import { View, Image, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withRepeat,
-  withSequence,
-  withTiming,
-  withDelay,
-  cancelAnimation,
-  Easing,
-  interpolate,
-} from 'react-native-reanimated';
-import { useIsFocused } from '@react-navigation/native';
 
 // Official album artwork from Apple, each from the artist's own verified
 // profile, 300px: the cards are 120px.
@@ -120,57 +102,21 @@ const FloatingCard = memo(function FloatingCard({
   );
 });
 
-export function AlbumCollageBackground() {
+export const AlbumCollageBackground = memo(function AlbumCollageBackground() {
   const cards = useMemo(() => generateCards(), []);
-  const isFocused = useIsFocused();
-  const [reducedMotion, setReducedMotion] = useState(false);
 
-  useEffect(() => {
-    let mounted = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((value) => {
-      if (mounted) setReducedMotion(value);
-    });
-    const subscription = AccessibilityInfo.addEventListener(
-      'reduceMotionChanged',
-      setReducedMotion
-    );
-    return () => {
-      mounted = false;
-      subscription.remove();
-    };
-  }, []);
-
-  // A single gentle drift applied to the ONE layer that holds every cover.
-  // One animation instead of N per-card animations = near-zero UI cost.
-  const drift = useSharedValue(0);
-
-  useEffect(() => {
-    if (!isFocused || reducedMotion) {
-      drift.value = 0;
-      cancelAnimation(drift);
-      return;
-    }
-    drift.value = withDelay(
-      300,
-      withRepeat(
-        withSequence(
-          withTiming(1, { duration: 9000, easing: Easing.inOut(Easing.sin) }),
-          withTiming(0, { duration: 9000, easing: Easing.inOut(Easing.sin) })
-        ),
-        -1,
-        true
-      )
-    );
-  }, [isFocused, reducedMotion, drift]);
-
-  const collageStyle = useAnimatedStyle(() => {
-    const translateX = interpolate(drift.value, [0, 1], [0, 10]);
-    const translateY = interpolate(drift.value, [0, 1], [0, 8]);
-    return { transform: [{ translateX }, { translateY }] };
-  });
-
+  // Fully static on purpose. It used to drift a few pixels forever, which made
+  // the phone repaint this whole stack (12 covers, glows, three gradients)
+  // every frame and dropped frames while scrolling. Still, Android keeps it as
+  // one cached texture (renderToHardwareTextureAndroid), so scrolling the
+  // content on top only has to copy that texture.
   return (
-    <View style={styles.container} pointerEvents="none">
+    <View
+      style={styles.container}
+      pointerEvents="none"
+      renderToHardwareTextureAndroid
+      shouldRasterizeIOS
+    >
       {/* Base dark gradient */}
       <LinearGradient
         colors={['#0e0e0e', '#0a0a0a', '#131313', '#050505']}
@@ -178,17 +124,11 @@ export function AlbumCollageBackground() {
         style={StyleSheet.absoluteFill}
       />
 
-      {/* Album cards — one animated layer for the whole collage */}
-      <Animated.View
-        style={[styles.cardsContainer, collageStyle]}
-        // Composited once into a single hardware texture so moving it never
-        // re-rasterizes the 12 images underneath. Android only.
-        renderToHardwareTextureAndroid={Platform.OS === 'android'}
-      >
+      <View style={styles.cardsContainer}>
         {cards.map((config, index) => (
           <FloatingCard key={index} config={config} />
         ))}
-      </Animated.View>
+      </View>
 
       {/* Neutral light overlays */}
       <View style={styles.goldGlow1} />
@@ -216,7 +156,7 @@ export function AlbumCollageBackground() {
       />
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   container: {
