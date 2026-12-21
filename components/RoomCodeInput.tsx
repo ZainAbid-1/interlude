@@ -6,6 +6,19 @@ interface RoomCodeInputProps {
   value: string;
   onChange: (code: string) => void;
   maxLength?: number;
+  autoFocus?: boolean;
+  onFocus?: () => void;
+  /** Called when the person typed a letter no code ever contains. */
+  onRejected?: () => void;
+}
+
+/** Room codes never use 0, O, 1 or I, so they can't be confused. */
+export const ROOM_CODE_CHARS = /[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/;
+
+/** Pulls a 6-character room code out of pasted text, e.g. a WhatsApp invite. */
+export function extractRoomCode(text: string): string | null {
+  const match = text.toUpperCase().match(/\b[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}\b/);
+  return match ? match[0] : null;
 }
 
 /**
@@ -16,11 +29,16 @@ export function RoomCodeInput({
   value,
   onChange,
   maxLength = 6,
+  autoFocus,
+  onFocus,
+  onRejected,
 }: RoomCodeInputProps) {
   const [isFocused, setIsFocused] = useState(false);
 
   const handleChange = (text: string) => {
-    const cleaned = text.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const upper = text.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const cleaned = upper.split('').filter((c) => ROOM_CODE_CHARS.test(c)).join('');
+    if (cleaned.length < upper.length) onRejected?.();
     onChange(cleaned.slice(0, maxLength));
   };
 
@@ -46,7 +64,12 @@ export function RoomCodeInput({
         style={styles.hiddenInput}
         value={value}
         onChangeText={handleChange}
-        onFocus={() => setIsFocused(true)}
+        onFocus={() => {
+          setIsFocused(true);
+          onFocus?.();
+        }}
+        autoFocus={autoFocus}
+        accessibilityLabel={`Room code, ${value.length} of ${maxLength} characters entered`}
         onBlur={() => setIsFocused(false)}
         maxLength={maxLength}
         autoCapitalize="characters"

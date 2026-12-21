@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Keyboard,
   useWindowDimensions,
 } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -42,7 +43,7 @@ import { isRoomUsed } from '../../services/rooms';
 
 import { GlassCard } from '../../components/GlassCard';
 import { AlbumCollageBackground } from '../../components/AlbumCollageBackground';
-import { RoomCodeInput } from '../../components/RoomCodeInput';
+import { RoomCodeInput, extractRoomCode } from '../../components/RoomCodeInput';
 import { searchArtists } from '../../services/catalog';
 import type { Artist } from '../../services/catalog';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
@@ -81,6 +82,67 @@ export default function HomeScreen() {
   const stackFriendRows = windowWidth - 2 * Spacing.containerPadding - 40 - 24 - 42 - 24 - 104 < 150 * Math.max(1, fontScale);
   const [joinCode, setJoinCode] = useState('');
   const [showJoinInput, setShowJoinInput] = useState(false);
+  const [codeHint, setCodeHint] = useState<string | null>(null);
+
+  // ─── Scrolling ────────────────────────────────────────────────────────
+  // Home is a tab, so it keeps its scroll position. Coming back from a match
+  // it must open at the top, where Create and Join are.
+  const scrollRef = useRef<ScrollView>(null);
+  const joinY = useRef(0);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useFocusEffect(
+    useCallback(() => {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+      // A half-typed code from before the match is stale: start clean.
+      if (!useRoomStore.getState().joiningRoom) {
+        setShowJoinInput(false);
+        setJoinCode('');
+        setCodeHint(null);
+      }
+    }, [])
+  );
+
+  // Android draws edge to edge, so the keyboard covers the screen instead of
+  // shrinking it: leave room for it, and lift the code boxes above it.
+  const showJoinRef = useRef(showJoinInput);
+  showJoinRef.current = showJoinInput;
+  const scrollToJoin = useCallback(() => {
+    if (!showJoinRef.current) return;
+    scrollRef.current?.scrollTo({ y: Math.max(0, joinY.current - Spacing.md), animated: true });
+  }, []);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+      setTimeout(scrollToJoin, 50);
+    });
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () =>
+      setKeyboardHeight(0)
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [scrollToJoin]);
+
+  const toggleJoin = () => {
+    const next = !showJoinInput;
+    setShowJoinInput(next);
+    setCodeHint(null);
+    if (!next) Keyboard.dismiss();
+  };
+
+  const pasteCode = async () => {
+    const text = await Clipboard.getStringAsync().catch(() => '');
+    const code = extractRoomCode(text ?? '');
+    if (code) {
+      setJoinCode(code);
+      setCodeHint(null);
+      Keyboard.dismiss();
+    } else {
+      setCodeHint('No room code found in what you copied.');
+    }
+  };
   // A room you made is still open (e.g. you left the lobby, or a friend
   // declined): come back to it, artist and code together.
   const openRoomArtist = () => {
@@ -390,10 +452,11 @@ export default function HomeScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
+          ref={scrollRef}
           style={styles.scroll}
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingBottom: insets.bottom + 100 },
+            { paddingBottom: insets.bottom + 100 + (Platform.OS === 'android' ? keyboardHeight : 0) },
           ]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -712,8 +775,18 @@ export default function HomeScreen() {
         )}
 
         {/* Join Room */}
-        <Animated.View entering={FadeInDown.delay(450).duration(600)}>
-          <Pressable onPress={() => setShowJoinInput(!showJoinInput)}>
+        <Animated.View
+          entering={FadeInDown.delay(450).duration(600)}
+          onLayout={(e) => {
+            joinY.current = e.nativeEvent.layout.y;
+          }}
+        >
+          <Pressable
+            onPress={toggleJoin}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showJoinInput }}
+            accessibilityLabel="Join a Room"
+          >
             <GlassCard borderRadius={24} padding={0}>
               <View style={styles.actionCard}>
                 <View style={styles.actionCardLeft}>
@@ -745,10 +818,37 @@ export default function HomeScreen() {
         {showJoinInput && (
           <Animated.View entering={FadeInDown.duration(300)}>
             <GlassCard borderRadius={24}>
-              <Text style={styles.joinLabel}>Room Code</Text>
-              <View style={styles.joinInputContainer}>
-                <RoomCodeInput value={joinCode} onChange={setJoinCode} />
+              <View style={styles.joinLabelRow}>
+                <Text style={styles.joinLabel}>Room Code</Text>
+                <Pressable
+                  onPress={pasteCode}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Paste room code"
+                >
+                  <View style={styles.pasteButton}>
+                    <Ionicons name="clipboard-outline" size={14} color="#ffffff" />
+                    <Text style={styles.pasteButtonText}>Paste</Text>
+                  </View>
+                </Pressable>
               </View>
+              <View style={styles.joinInputContainer}>
+                <RoomCodeInput
+                  value={joinCode}
+                  onChange={(c) => {
+                    setJoinCode(c);
+                    if (c.length === 0) setCodeHint(null);
+                  }}
+                  autoFocus
+                  onFocus={() => setTimeout(scrollToJoin, 300)}
+                  onRejected={() => setCodeHint('Codes never use 0, O, 1 or I.')}
+                />
+              </View>
+              {codeHint ? (
+                <Text style={styles.codeHint} accessibilityLiveRegion="polite">
+                  {codeHint}
+                </Text>
+              ) : null}
               <Pressable
                 onPress={handleJoinRoom}
                 style={[
@@ -756,11 +856,19 @@ export default function HomeScreen() {
                   (joinCode.length < 6 || joiningRoom) && styles.joinButtonDisabled,
                 ]}
                 disabled={joinCode.length < 6 || joiningRoom}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: joinCode.length < 6 || joiningRoom }}
               >
                 {joiningRoom ? (
                   <ActivityIndicator size="small" color={Colors.background} />
                 ) : (
-                  <Text style={styles.joinButtonText}>Join Game</Text>
+                  <Text style={styles.joinButtonText}>
+                    {joinCode.length === 0
+                      ? 'Enter the 6-letter code'
+                      : joinCode.length < 6
+                        ? `${6 - joinCode.length} more to go`
+                        : 'Join Room'}
+                  </Text>
                 )}
               </Pressable>
             </GlassCard>
@@ -1350,17 +1458,44 @@ const styles = StyleSheet.create({
   },
 
   // Join
+  joinLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: Spacing.md,
+  },
   joinLabel: {
     fontFamily: 'Inter',
     fontSize: 13,
     color: Colors.textSubtle,
-    marginBottom: Spacing.md,
-    textAlign: 'center',
     textTransform: 'uppercase',
     letterSpacing: 2,
   },
+  pasteButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    minHeight: 36,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
+  },
+  pasteButtonText: {
+    fontFamily: 'Inter-Bold',
+    fontSize: 13,
+    color: '#ffffff',
+  },
   joinInputContainer: {
-    marginBottom: Spacing.lg,
+    marginBottom: Spacing.sm,
+  },
+  codeHint: {
+    fontFamily: 'Inter',
+    fontSize: 13,
+    color: Colors.textSubtle,
+    textAlign: 'center',
+    marginBottom: Spacing.sm,
   },
   joinButton: {
     backgroundColor: Colors.primary,
