@@ -17,8 +17,9 @@ export const Colors = {
   onBackground: '#e2e2e2',
   onSurface: '#e2e2e2',
   onSurfaceVariant: '#c4c7c8',
-  textMuted: 'rgba(255, 255, 255, 0.4)',
-  textSubtle: 'rgba(255, 255, 255, 0.6)',
+  // Readable as small text on every surface above (at least 4.5:1).
+  textMuted: 'rgba(255, 255, 255, 0.62)',
+  textSubtle: 'rgba(255, 255, 255, 0.76)',
 
   // Primary
   primary: '#ffffff',
@@ -27,7 +28,7 @@ export const Colors = {
 
   // Glass
   glassBg: 'rgba(30, 30, 30, 0.4)',
-  glassBorder: 'rgba(255, 255, 255, 0.1)',
+  glassBorder: 'rgba(255, 255, 255, 0.16)',
   glassBorderSubtle: 'rgba(255, 255, 255, 0.05)',
   glassHover: 'rgba(255, 255, 255, 0.1)',
 
@@ -46,9 +47,9 @@ export const Colors = {
   errorContainer: '#93000a',
 
   // Tab bar
-  tabBarBg: 'rgba(19, 19, 19, 0.8)',
-  tabBarBorder: 'rgba(255, 255, 255, 0.05)',
-  tabInactive: 'rgba(255, 255, 255, 0.5)',
+  tabBarBg: 'rgba(19, 19, 19, 0.94)',
+  tabBarBorder: 'rgba(255, 255, 255, 0.14)',
+  tabInactive: 'rgba(255, 255, 255, 0.72)',
 } as const;
 
 export const Spacing = {

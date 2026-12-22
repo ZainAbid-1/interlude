@@ -133,8 +133,8 @@ function getStateStyles(state: AnswerState): {
     case 'selected':
       return {
         container: {
-          backgroundColor: 'rgba(255, 255, 255, 0.12)',
-          borderColor: 'rgba(255, 255, 255, 0.3)',
+          backgroundColor: 'rgba(255, 255, 255, 0.2)',
+          borderColor: '#ffffff',
         },
         text: { color: '#ffffff' },
       };
@@ -142,16 +142,16 @@ function getStateStyles(state: AnswerState): {
       return {
         container: {
           backgroundColor: Colors.glassBg,
-          borderColor: Colors.glassBorderSubtle,
-          opacity: 0.5,
+          borderColor: Colors.glassBorder,
+          opacity: 0.7,
         },
         text: { color: Colors.textMuted },
       };
     default:
       return {
         container: {
-          backgroundColor: Colors.glassBg,
-          borderColor: Colors.glassBorderSubtle,
+          backgroundColor: Colors.surfaceContainer,
+          borderColor: 'rgba(255, 255, 255, 0.28)',
         },
         text: { color: '#ffffff' },
       };
@@ -165,6 +165,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   button: {
+    flexGrow: 1,
     paddingVertical: 22,
     paddingHorizontal: 16,
     borderRadius: BorderRadius.lg,
@@ -180,7 +181,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: 'Inter',
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '500',
     textAlign: 'center',
   },

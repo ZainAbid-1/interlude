@@ -608,7 +608,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 6,
     borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: 'rgba(255, 255, 255, 0.11)',
   },
   myArtistName: { fontFamily: 'Inter-Bold', fontSize: 12, color: '#ffffff', textAlign: 'center' },
   myArtistScore: { fontFamily: 'Inter', fontSize: 12, color: Colors.textSubtle },
@@ -624,7 +624,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.06)',
+    borderTopColor: 'rgba(255, 255, 255, 0.14)',
   },
   rowMe: { backgroundColor: 'rgba(255, 255, 255, 0.1)' },
   rank: {
@@ -643,7 +643,7 @@ const styles = StyleSheet.create({
   rowStatsText: { fontFamily: 'Inter', fontSize: 12, color: Colors.textSubtle },
   rowRight: { alignItems: 'flex-end', flexShrink: 0, minWidth: 52 },
   rowScore: { fontFamily: 'Inter-Bold', fontSize: 17, color: '#ffffff' },
-  rowScoreLabel: { fontFamily: 'Inter', fontSize: 11, color: Colors.textMuted, marginTop: 1 },
+  rowScoreLabel: { fontFamily: 'Inter', fontSize: 12, color: Colors.textMuted, marginTop: 1 },
   newTag: {
     paddingHorizontal: 6,
     paddingVertical: 1,
@@ -651,7 +651,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.35)',
   },
-  newTagText: { fontFamily: 'Inter-Bold', fontSize: 10, color: Colors.textSubtle, letterSpacing: 0.5 },
+  newTagText: { fontFamily: 'Inter-Bold', fontSize: 12, color: Colors.textSubtle, letterSpacing: 0.5 },
   gap: {
     flexDirection: 'row',
     alignItems: 'center',

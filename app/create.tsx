@@ -578,7 +578,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.containerPadding,
     paddingTop: Spacing.md,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.08)',
+    borderTopColor: 'rgba(255, 255, 255, 0.14)',
     backgroundColor: 'rgba(10, 10, 10, 0.92)',
   },
   suggestLabel: { fontFamily: 'Inter-Bold', fontSize: 14, color: Colors.primary, marginTop: Spacing.lg, marginBottom: 10 },
@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
-    backgroundColor: 'rgba(255, 255, 255, 0.07)',
+    backgroundColor: 'rgba(255, 255, 255, 0.11)',
     borderRadius: 14,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.16)',
@@ -625,7 +625,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: 'rgba(18, 18, 18, 0.9)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: 'rgba(255, 255, 255, 0.14)',
   },
   resultRow: {
     flexDirection: 'row',
@@ -677,7 +677,7 @@ const styles = StyleSheet.create({
   artistCardText: { flex: 1, minWidth: 0 },
   artistCardLabel: {
     fontFamily: 'Inter-Bold',
-    fontSize: 11,
+    fontSize: 12,
     color: Colors.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 1.2,
@@ -698,7 +698,7 @@ const styles = StyleSheet.create({
     gap: 6,
     height: 44,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+    borderTopColor: 'rgba(255, 255, 255, 0.14)',
   },
   changeArtistText: { fontFamily: 'Inter-Bold', fontSize: 14, color: '#ffffff' },
 
@@ -724,7 +724,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: 'rgba(24, 24, 24, 0.9)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: 'rgba(255, 255, 255, 0.14)',
   },
   friendRow: {
     flexDirection: 'row',
@@ -734,7 +734,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 12,
   },
-  friendRowDivider: { borderTopWidth: 1, borderTopColor: 'rgba(255, 255, 255, 0.07)' },
+  friendRowDivider: { borderTopWidth: 1, borderTopColor: 'rgba(255, 255, 255, 0.14)' },
   friendRowStacked: { flexDirection: 'column', alignItems: 'stretch' },
   // Grows beside the button, or sits on its own line above it when stacked.
   friendWho: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 },
@@ -807,7 +807,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
     gap: 2,
   },
-  codeActionText: { fontFamily: 'Inter-Bold', fontSize: 10, color: '#ffffff' },
+  codeActionText: { fontFamily: 'Inter-Bold', fontSize: 12, color: '#ffffff' },
 
   // Main action
   startButton: {

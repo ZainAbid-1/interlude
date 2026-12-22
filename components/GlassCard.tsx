@@ -63,22 +63,19 @@ export function GlassCard({
 }
 
 /**
- * The exact colour Android showed before: expo-blur's dark tint
- * (rgb 25, alpha intensity x 0.69) under the card's rgba(30,30,30,0.4) overlay.
+ * Android and web: the same dark glass, but solid enough that the album covers
+ * behind never show through the text.
  */
 function androidTint(intensity: number) {
-  const blur = Math.min(1, Math.max(0, intensity / 100)) * 0.69;
-  const alpha = 1 - (1 - blur) * (1 - 0.4);
-  const rgb = Math.round((25 * blur * (1 - 0.4) + 30 * 0.4) / alpha);
-  return `rgba(${rgb}, ${rgb}, ${rgb}, ${alpha.toFixed(3)})`;
+  const alpha = 0.8 + 0.12 * Math.min(1, Math.max(0, intensity / 100));
+  return `rgba(26, 26, 26, ${alpha.toFixed(3)})`;
 }
 
 const styles = StyleSheet.create({
   container: {
     position: 'relative',
   },
-  // Android: the BlurView there was only ever a tint; this is the same look
-  // (dark tint over the background, hairline border) in one view.
+  // Dark tint and hairline border in one view (see GlassCard).
   flat: {
     borderWidth: 1,
     borderColor: Colors.glassBorder,

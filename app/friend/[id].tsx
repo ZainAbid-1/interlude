@@ -418,7 +418,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: 'rgba(255, 255, 255, 0.11)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -462,13 +462,13 @@ const styles = StyleSheet.create({
     fontFamily: 'Antonio',
     fontSize: 54,
     lineHeight: 62,
-    color: 'rgba(255, 255, 255, 0.55)',
+    color: 'rgba(255, 255, 255, 0.72)',
   },
   bigScoreLead: {
     color: '#ffffff',
   },
   bigScoreDash: {
-    color: 'rgba(255, 255, 255, 0.35)',
+    color: 'rgba(255, 255, 255, 0.5)',
   },
   scoreCaption: {
     fontFamily: 'Inter',
@@ -542,7 +542,7 @@ const styles = StyleSheet.create({
   },
   artistLead: {
     fontFamily: 'Inter-Bold',
-    fontSize: 11,
+    fontSize: 12,
     color: Colors.textSubtle,
   },
   grid: {
@@ -555,7 +555,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     padding: Spacing.md,
     borderRadius: BorderRadius.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: 'rgba(255, 255, 255, 0.11)',
     borderWidth: 1,
     borderColor: Colors.glassBorder,
     gap: 2,
@@ -573,7 +573,7 @@ const styles = StyleSheet.create({
   },
   highlightSub: {
     fontFamily: 'Inter',
-    fontSize: 11,
+    fontSize: 12,
     color: Colors.textMuted,
   },
   matchList: {

@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   },
   kicker: {
     fontFamily: 'Inter-Bold',
-    fontSize: 10,
+    fontSize: 12,
     letterSpacing: 1.5,
     color: Colors.textSubtle,
   },

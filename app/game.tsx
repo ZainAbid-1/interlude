@@ -488,7 +488,7 @@ export default function GameScreen() {
           </View>
           <View style={styles.scoreDivider} />
           <View style={styles.scoreBlock}>
-            <Text style={styles.scoreLabel}>Opponent</Text>
+            <Text style={styles.scoreLabel}>Them</Text>
             <Text style={styles.scoreValueOpponent}>{opponentScore}</Text>
           </View>
         </Animated.View>
@@ -769,7 +769,7 @@ const styles = StyleSheet.create({
   },
   lobbyCodeLabel: {
     fontFamily: 'Inter-Bold',
-    fontSize: 10,
+    fontSize: 12,
     letterSpacing: 1.5,
     color: Colors.textSubtle,
   },
@@ -809,7 +809,7 @@ const styles = StyleSheet.create({
     width: 84,
     height: 84,
     borderRadius: 42,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: 'rgba(255,255,255,0.11)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -832,7 +832,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   errorButton: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(255,255,255,0.11)',
     borderRadius: BorderRadius.full,
     paddingHorizontal: 24,
     paddingVertical: 12,
@@ -881,7 +881,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(255,255,255,0.11)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -894,7 +894,7 @@ const styles = StyleSheet.create({
   scoreContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: 'rgba(255,255,255,0.11)',
     borderRadius: BorderRadius.lg,
     paddingHorizontal: 16,
     paddingVertical: 8,
@@ -905,7 +905,7 @@ const styles = StyleSheet.create({
   },
   scoreLabel: {
     fontFamily: 'Inter',
-    fontSize: 10,
+    fontSize: 12,
     color: Colors.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 1,
@@ -1017,7 +1017,7 @@ const styles = StyleSheet.create({
   },
   timeText: {
     fontFamily: 'Inter',
-    fontSize: 10,
+    fontSize: 12,
     color: Colors.textMuted,
   },
 
@@ -1082,7 +1082,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: BorderRadius.full,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: 'rgba(255,255,255,0.11)',
   },
   waitingText: {
     fontFamily: 'Inter',

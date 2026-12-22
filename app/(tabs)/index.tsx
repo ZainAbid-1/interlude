@@ -153,11 +153,11 @@ export default function HomeScreen() {
             <GlassCard borderRadius={24} padding={0}>
               <View style={styles.actionCard}>
                 <View style={styles.actionCardLeft}>
-                  <View style={styles.actionIcon}>
+                  <View style={[styles.actionIcon, styles.actionIconMain]}>
                     <MaterialCommunityIcons
-                      name="plus-circle-outline"
+                      name="plus"
                       size={28}
-                      color={Colors.primary}
+                      color={Colors.background}
                     />
                   </View>
                   <View style={styles.actionTextContainer}>
@@ -317,8 +317,8 @@ const styles = StyleSheet.create({
   },
   authName: {
     fontFamily: 'Inter-Bold',
-    fontSize: 12,
-    lineHeight: 15,
+    fontSize: 13,
+    lineHeight: 16,
     color: Colors.primary,
     flexShrink: 1,
     includeFontPadding: false,
@@ -363,16 +363,17 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  actionIconMain: { backgroundColor: Colors.primary },
   actionTextContainer: {
     flex: 1,
   },
   actionTitle: {
     fontFamily: 'Inter-Bold',
-    fontSize: 16,
+    fontSize: 18,
     color: Colors.primary,
     marginBottom: 2,
   },
