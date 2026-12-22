@@ -447,9 +447,42 @@ export default function CreateRoomScreen() {
             </View>
 
             <View style={!roomCode && styles.stepLocked} pointerEvents={roomCode ? 'auto' : 'none'}>
+                <Text style={styles.subLabel}>Share your room code</Text>
+                <Text style={styles.subHint}>Anyone with this code can join.</Text>
+                <View style={styles.codeBox}>
+                  <Text
+                    style={roomCode ? styles.codeText : styles.codePlaceholder}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    allowFontScaling={false}
+                  >
+                    {roomCode || '------'}
+                  </Text>
+                  <View style={styles.codeActions}>
+                    <Pressable onPress={handleCopyLink} disabled={!roomCode} accessibilityLabel="Copy room code">
+                      <View style={styles.codeAction}>
+                        <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={16} color="#ffffff" />
+                        <Text style={styles.codeActionText}>{copied ? 'Copied' : 'Copy'}</Text>
+                      </View>
+                    </Pressable>
+                    <Pressable onPress={handleShareInvite} disabled={!roomCode} accessibilityLabel="Share room code">
+                      <View style={styles.codeAction}>
+                        <Ionicons name="share-outline" size={16} color="#ffffff" />
+                        <Text style={styles.codeActionText}>Share</Text>
+                      </View>
+                    </Pressable>
+                  </View>
+                </View>
+
+                {/* Or a friend, in one tap */}
+                <View style={styles.orRow}>
+                  <View style={styles.orLine} />
+                  <Text style={styles.orText}>or challenge a friend</Text>
+                  <View style={styles.orLine} />
+                </View>
+
                 {friendsToInvite.length > 0 ? (
                   <>
-                    <Text style={styles.subLabel}>Challenge a friend</Text>
                     <Text style={styles.subHint}>They get a pop-up and join with one tap.</Text>
                     <View style={styles.friendList}>
                       {(showAllFriends ? friendsToInvite : friendsToInvite.slice(0, FRIENDS_PREVIEW)).map((f, i) => {
@@ -510,38 +543,6 @@ export default function CreateRoomScreen() {
                     </View>
                   </Pressable>
                 )}
-
-                {/* Or share a code */}
-                <View style={styles.orRow}>
-                  <View style={styles.orLine} />
-                  <Text style={styles.orText}>or share a room code</Text>
-                  <View style={styles.orLine} />
-                </View>
-
-                <View style={styles.codeBox}>
-                  <Text
-                    style={roomCode ? styles.codeText : styles.codePlaceholder}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    allowFontScaling={false}
-                  >
-                    {roomCode || '------'}
-                  </Text>
-                  <View style={styles.codeActions}>
-                    <Pressable onPress={handleCopyLink} disabled={!roomCode} accessibilityLabel="Copy room code">
-                      <View style={styles.codeAction}>
-                        <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={16} color="#ffffff" />
-                        <Text style={styles.codeActionText}>{copied ? 'Copied' : 'Copy'}</Text>
-                      </View>
-                    </Pressable>
-                    <Pressable onPress={handleShareInvite} disabled={!roomCode} accessibilityLabel="Share room code">
-                      <View style={styles.codeAction}>
-                        <Ionicons name="share-outline" size={16} color="#ffffff" />
-                        <Text style={styles.codeActionText}>Share</Text>
-                      </View>
-                    </Pressable>
-                  </View>
-                </View>
             </View>
           </>
         )}
