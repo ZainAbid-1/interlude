@@ -2,7 +2,7 @@
 
 **Choose an artist. Challenge your friend. Guess the track.**
 
-Interlude is a real-time, two-player music guessing game for Android and iOS. Pick any artist, challenge a friend, and race each other through 10 rounds of 3-second clips. The faster you name the song, the more you score.
+Interlude is a real-time, two-player music guessing game for Android, live on [Google Play](https://play.google.com/store/apps/details?id=com.zainabid_12.interlude). Pick any artist, challenge a friend, and race each other through 10 rounds of 3-second clips. The faster you name the song, the more you score.
 
 <p align="center">
   <img src="docs/screenshots/home.jpg" width="240" alt="Home screen" />
