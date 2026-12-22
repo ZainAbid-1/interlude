@@ -684,13 +684,13 @@ const styles = StyleSheet.create({
   },
   artistCardName: {
     fontFamily: 'Inter-Bold',
-    fontSize: 20,
-    lineHeight: 25,
+    fontSize: 18,
+    lineHeight: 24,
     color: Colors.primary,
     marginTop: 2,
   },
   artistStatus: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  artistStatusText: { fontFamily: 'Inter', fontSize: 12, color: Colors.textSubtle, flexShrink: 1 },
+  artistStatusText: { fontFamily: 'Inter', fontSize: 13, color: Colors.textSubtle, flexShrink: 1 },
   changeArtist: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -719,7 +719,7 @@ const styles = StyleSheet.create({
     color: '#000000',
   },
   subLabel: { fontFamily: 'Inter-Bold', fontSize: 14, color: Colors.primary },
-  subHint: { fontFamily: 'Inter', fontSize: 12, color: Colors.onSurfaceVariant, marginTop: 2, marginBottom: 8 },
+  subHint: { fontFamily: 'Inter', fontSize: 13, color: Colors.onSurfaceVariant, marginTop: 2, marginBottom: 8 },
   friendList: {
     borderRadius: 16,
     backgroundColor: 'rgba(24, 24, 24, 0.9)',
@@ -740,7 +740,7 @@ const styles = StyleSheet.create({
   friendWho: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 },
   friendText: { flex: 1, minWidth: 0 },
   friendName: { fontFamily: 'Inter-Bold', fontSize: 15, color: '#ffffff' },
-  friendSub: { fontFamily: 'Inter', fontSize: 12, color: Colors.textMuted, marginTop: 2 },
+  friendSub: { fontFamily: 'Inter', fontSize: 13, color: Colors.textMuted, marginTop: 2 },
   challengeButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -821,7 +821,7 @@ const styles = StyleSheet.create({
   },
   startButtonText: {
     fontFamily: 'Inter-Bold',
-    fontSize: 16,
+    fontSize: 15,
     color: '#000000',
   },
   startButtonDisabled: {
@@ -829,7 +829,7 @@ const styles = StyleSheet.create({
   },
   startHint: {
     fontFamily: 'Inter',
-    fontSize: 12,
+    fontSize: 13,
     color: Colors.textMuted,
     textAlign: 'center',
     marginTop: 8,

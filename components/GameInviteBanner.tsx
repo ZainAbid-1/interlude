@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: 'Inter-Bold',
-    fontSize: 16,
+    fontSize: 15,
     color: '#ffffff',
     marginTop: 1,
   },

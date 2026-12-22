@@ -37,7 +37,7 @@ import {
 
 // Measured in Inter-Bold 14: "Head to head" + icon + padding needs ~136px at
 // normal text size; Play fills the rest but should stay at least 96px wide.
-// Both must fit inside screen padding (24 x 2) and card padding (20 x 2).
+// Both must fit inside screen padding (24 x 2) and card padding (16 x 2).
 const ACTION_BUTTON_MIN = 136;
 const PLAY_MIN = 96;
 const ACTION_GAP = 8;
@@ -47,7 +47,7 @@ let channelCount = 0;
 export default function FriendsScreen() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth, fontScale } = useWindowDimensions();
-  const actionRowWidth = windowWidth - Spacing.containerPadding * 2 - 20 * 2;
+  const actionRowWidth = windowWidth - Spacing.containerPadding * 2 - 16 * 2;
   const stackActions =
     actionRowWidth < ACTION_BUTTON_MIN * Math.min(Math.max(fontScale, 1), 1.3) + ACTION_GAP + PLAY_MIN;
   const profile = useAuthStore((s) => s.profile);
@@ -217,7 +217,7 @@ export default function FriendsScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           style={{ flex: 1 }}
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 84 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           refreshControl={
@@ -237,7 +237,7 @@ export default function FriendsScreen() {
 
           {/* Search */}
           <Animated.View entering={FadeInDown.delay(200).duration(500)}>
-            <GlassCard borderRadius={24} padding={20}>
+            <GlassCard borderRadius={20} padding={16}>
               <View style={styles.findRow}>
                 <View style={styles.findIcon}>
                   <Ionicons name="person-add" size={22} color="#0a0a0a" />
@@ -295,7 +295,7 @@ export default function FriendsScreen() {
           </Animated.View>
 
           {listError ? (
-            <GlassCard borderRadius={24} padding={20}>
+            <GlassCard borderRadius={20} padding={16}>
               <View style={styles.noticeRow}>
                 <Ionicons name="alert-circle-outline" size={20} color={Colors.incorrect} />
                 <Text style={styles.noticeText}>{listError}</Text>
@@ -306,7 +306,7 @@ export default function FriendsScreen() {
           {/* Incoming requests */}
           {incoming.length > 0 ? (
             <Animated.View entering={FadeInDown.duration(400)}>
-              <GlassCard borderRadius={24} padding={20}>
+              <GlassCard borderRadius={20} padding={16}>
                 <View style={styles.sectionHeader}>
                   <Text style={styles.cardTitle}>Requests</Text>
                   <View style={styles.countBadge}>
@@ -387,7 +387,7 @@ export default function FriendsScreen() {
             {loading ? (
               <ActivityIndicator color="#ffffff" style={styles.inlineSpinner} />
             ) : accepted.length === 0 ? (
-              <GlassCard borderRadius={24} padding={20}>
+              <GlassCard borderRadius={20} padding={16}>
                 <View style={styles.emptyBlock}>
                   <Ionicons name="people-outline" size={32} color={Colors.textSubtle} />
                   <Text style={[styles.emptyText, styles.noTopMargin]}>
@@ -413,7 +413,7 @@ export default function FriendsScreen() {
           {/* Sent requests */}
           {outgoing.length > 0 ? (
             <Animated.View entering={FadeInDown.duration(400)}>
-              <GlassCard borderRadius={24} padding={20}>
+              <GlassCard borderRadius={20} padding={16}>
                 <Text style={[styles.cardTitle, styles.sentTitle]}>Sent</Text>
                 <View style={styles.list}>
                   {outgoing.map((f) => (
@@ -464,7 +464,7 @@ function FriendCard({
   }`;
 
   return (
-    <GlassCard borderRadius={24} padding={20} sheen>
+    <GlassCard borderRadius={20} padding={16} sheen>
       <View style={styles.friendTop}>
         <Pressable
           onPress={openHeadToHead}
@@ -475,7 +475,7 @@ function FriendCard({
           }. See head to head.`}
         >
           <View style={styles.friendTopInner}>
-            <PlayerAvatar uri={f.avatar_url} name={f.display_name || f.username} size={48} />
+            <PlayerAvatar uri={f.avatar_url} name={f.display_name || f.username} size={42} />
             <View style={styles.rowText}>
               <Text style={styles.friendName}>{nameOf(f)}</Text>
               <Text style={styles.rowSub}>@{f.username}</Text>
@@ -551,7 +551,7 @@ function PlayerRow({
 }) {
   const info = (
     <View style={styles.rowInfo}>
-      <PlayerAvatar uri={player.avatar_url} name={player.display_name || player.username} size={44} />
+      <PlayerAvatar uri={player.avatar_url} name={player.display_name || player.username} size={42} />
       <View style={styles.rowText}>
         <Text style={styles.rowName}>
           {nameOf(player)}
@@ -644,6 +644,7 @@ function WideButton({
       onPress={onPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
+      hitSlop={{ top: 6, bottom: 6 }}
       accessibilityRole="button"
       accessibilityLabel={label}
     >
@@ -701,10 +702,10 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: Spacing.containerPadding,
-    gap: Spacing.md,
+    gap: 12,
   },
   header: {
-    marginTop: Spacing.md,
+    marginTop: Spacing.xs,
     marginBottom: Spacing.xs,
     flexDirection: 'row',
     alignItems: 'center',
@@ -750,18 +751,18 @@ const styles = StyleSheet.create({
     color: Colors.textSubtle,
   },
   // Same tile and lettering as "Create a Room" on Home.
-  findRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginBottom: Spacing.md },
+  findRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12 },
   findIcon: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#ffffff',
   },
-  findTitle: { fontFamily: 'Inter-Bold', fontSize: 18, color: '#ffffff', marginBottom: 2 },
-  friendsBlock: { gap: 12 },
-  listHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, marginTop: 4 },
+  findTitle: { fontFamily: 'Inter-Bold', fontSize: 16, color: '#ffffff', marginBottom: 2 },
+  friendsBlock: { gap: 10 },
+  listHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, marginTop: 0 },
   friendSearchPress: { marginLeft: 'auto' },
   // The same round button as artist search on the leaderboard.
   friendSearchButton: {
@@ -777,7 +778,7 @@ const styles = StyleSheet.create({
   },
   // It sits on the album covers, not on a card, so it needs a solid back.
   friendSearchRow: { backgroundColor: 'rgba(24, 24, 24, 0.94)', borderColor: 'rgba(255, 255, 255, 0.28)' },
-  listTitle: { fontFamily: 'Inter-Bold', fontSize: 22, lineHeight: 28, color: '#ffffff' },
+  listTitle: { fontFamily: 'Inter-Bold', fontSize: 18, lineHeight: 24, color: '#ffffff' },
   countTag: {
     minWidth: 26,
     alignItems: 'center',
@@ -788,35 +789,35 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.16)',
   },
   countTagText: { fontFamily: 'Inter-Bold', fontSize: 13, lineHeight: 18, color: '#ffffff' },
-  rivalry: { marginTop: 14 },
+  rivalry: { marginTop: 8 },
   scoreRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  score: { fontFamily: 'Inter-Bold', fontSize: 36, lineHeight: 43, letterSpacing: -1, color: '#ffffff' },
+  score: { fontFamily: 'Inter-Bold', fontSize: 28, lineHeight: 34, letterSpacing: -1, color: '#ffffff' },
   scoreHint: { fontFamily: 'Inter', fontSize: 13, lineHeight: 18, color: Colors.textSubtle },
   leadTag: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
     borderRadius: 18,
     borderWidth: 1,
     overflow: 'hidden',
   },
-  leadTagText: { fontFamily: 'Inter-Bold', fontSize: 14 },
+  leadTagText: { fontFamily: 'Inter-Bold', fontSize: 13 },
   track: {
-    height: 8,
-    borderRadius: 4,
-    marginTop: 12,
+    height: 6,
+    borderRadius: 3,
+    marginTop: 8,
     overflow: 'hidden',
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
   },
-  fill: { height: '100%', borderRadius: 4, backgroundColor: '#ffffff' },
-  noMatches: { fontFamily: 'Inter', fontSize: 14, lineHeight: 20, color: Colors.textSubtle, marginTop: 12 },
+  fill: { height: '100%', borderRadius: 3, backgroundColor: '#ffffff' },
+  noMatches: { fontFamily: 'Inter', fontSize: 13, lineHeight: 18, color: Colors.textSubtle, marginTop: 8 },
   sentTitle: {
-    marginBottom: Spacing.md,
+    marginBottom: 12,
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
-    marginBottom: Spacing.md,
+    marginBottom: 12,
   },
   countBadge: {
     minWidth: 20,
@@ -841,8 +842,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.glassBorder,
     paddingHorizontal: 14,
-    minHeight: 46,
-    paddingVertical: 10,
+    minHeight: 44,
+    paddingVertical: 8,
   },
   searchInput: {
     flex: 1,
@@ -853,19 +854,19 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   resultsBlock: {
-    marginTop: Spacing.md,
+    marginTop: 12,
   },
   noTopMargin: {
     marginTop: 0,
   },
   list: {
-    gap: Spacing.md,
+    gap: 10,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.md,
-    minHeight: 48,
+    gap: 12,
+    minHeight: 44,
   },
   friendTop: {
     flexDirection: 'row',
@@ -875,7 +876,7 @@ const styles = StyleSheet.create({
   friendTopInner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.md,
+    gap: 12,
   },
   noShrink: {
     flexShrink: 0,
@@ -886,12 +887,12 @@ const styles = StyleSheet.create({
   },
   friendName: {
     fontFamily: 'Inter-Bold',
-    fontSize: 18,
-    lineHeight: 23,
+    fontSize: 16,
+    lineHeight: 21,
     color: Colors.primary,
   },
   friendActions: {
-    marginTop: Spacing.md,
+    marginTop: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
@@ -904,7 +905,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    height: 44,
+    height: 40,
     paddingHorizontal: 12,
     borderRadius: BorderRadius.full,
   },
@@ -913,9 +914,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   moreButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: 'rgba(255, 255, 255, 0.11)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -929,7 +930,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.md,
+    gap: 12,
   },
   rowText: {
     flex: 1,
@@ -942,7 +943,7 @@ const styles = StyleSheet.create({
   },
   rowSub: {
     fontFamily: 'Inter',
-    fontSize: 12,
+    fontSize: 13,
     color: Colors.textSubtle,
     marginTop: 2,
   },
@@ -996,7 +997,7 @@ const styles = StyleSheet.create({
   emptyBlock: {
     alignItems: 'center',
     gap: Spacing.sm,
-    paddingVertical: Spacing.md,
+    paddingVertical: Spacing.xs,
   },
   emptyText: {
     fontFamily: 'Inter',

@@ -127,7 +127,7 @@ export default function ResultsScreen() {
           style={styles.outcomeSection}
         >
           <View style={styles.outcomeIcon}>
-            <MaterialCommunityIcons name={outcomeIcon} size={48} color={Colors.primary} />
+            <MaterialCommunityIcons name={outcomeIcon} size={36} color={Colors.primary} />
           </View>
           <Text style={styles.outcomeText} accessibilityRole="header">{outcomeText}</Text>
           <Text style={styles.outcomeSubtext}>
@@ -141,7 +141,7 @@ export default function ResultsScreen() {
 
         {/* Score Comparison */}
         <Animated.View entering={FadeInDown.delay(400).duration(500)}>
-          <GlassCard borderRadius={24}>
+          <GlassCard borderRadius={20} padding={16}>
             <View
               style={styles.scoreRow}
               accessible
@@ -199,7 +199,7 @@ export default function ResultsScreen() {
                 key={index}
                 entering={FadeInDown.delay(600 + index * 60).duration(300)}
               >
-                <GlassCard borderRadius={16} padding={16}>
+                <GlassCard borderRadius={16} padding={12}>
                   <View style={styles.roundRow}>
                     <View style={styles.roundLeft}>
                       <Text style={styles.roundIndex} accessibilityLabel={`Round ${result.roundIndex}`}>R{result.roundIndex}</Text>
@@ -304,28 +304,28 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: Spacing.containerPadding,
-    gap: Spacing.lg,
+    gap: Spacing.md,
   },
 
   // Outcome
   outcomeSection: {
     alignItems: 'center',
-    paddingVertical: Spacing.xl,
+    paddingVertical: Spacing.md,
   },
   outcomeIcon: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     backgroundColor: 'rgba(255, 255, 255, 0.11)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.18)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: Spacing.md,
+    marginBottom: 12,
   },
   outcomeText: {
     fontFamily: 'Inter-Bold',
-    fontSize: 32,
+    fontSize: 28,
     color: Colors.primary,
     marginBottom: 4,
   },
@@ -355,12 +355,12 @@ const styles = StyleSheet.create({
   },
   scorePlayerValue: {
     fontFamily: 'Inter-Bold',
-    fontSize: 40,
+    fontSize: 32,
     color: Colors.primary,
   },
   scorePlayerValueOpp: {
     fontFamily: 'Inter-Bold',
-    fontSize: 40,
+    fontSize: 32,
     color: Colors.textSubtle,
   },
   scorePlayerStat: {
@@ -373,13 +373,13 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     justifyContent: 'center',
     gap: 8,
-    marginTop: Spacing.md,
-    paddingTop: Spacing.md,
+    marginTop: 12,
+    paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.14)',
   },
   ratingLabel: { fontFamily: 'Inter', fontSize: 13, color: Colors.textMuted },
-  ratingValue: { fontFamily: 'Inter-Bold', fontSize: 18, color: Colors.primary },
+  ratingValue: { fontFamily: 'Inter-Bold', fontSize: 16, color: Colors.primary },
   ratingChange: { fontFamily: 'Inter-Bold', fontSize: 14 },
   vsContainer: {
     width: 40,
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
   // Rounds
   sectionTitle: {
     fontFamily: 'Inter-Bold',
-    fontSize: 18,
+    fontSize: 16,
     color: Colors.primary,
     marginBottom: 4,
   },
@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     fontFamily: 'Inter-Bold',
-    fontSize: 16,
+    fontSize: 15,
     color: Colors.background,
   },
   secondaryButton: {
@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: {
     fontFamily: 'Inter-Bold',
-    fontSize: 16,
+    fontSize: 15,
     color: Colors.textSubtle,
   },
 });

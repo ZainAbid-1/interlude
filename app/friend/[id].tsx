@@ -109,17 +109,17 @@ export default function FriendHeadToHead() {
         {loading ? (
           <ActivityIndicator color="#ffffff" style={{ marginTop: Spacing.xl }} />
         ) : error ? (
-          <GlassCard borderRadius={24}>
+          <GlassCard borderRadius={20} padding={16}>
             <Text style={styles.errorText}>{error}</Text>
           </GlassCard>
         ) : (
           <>
             {/* Hero: you vs them */}
             <Animated.View entering={FadeInDown.delay(80).duration(500)}>
-              <GlassCard borderRadius={24}>
+              <GlassCard borderRadius={20} padding={16}>
                 <View style={styles.vsRow}>
                   <View style={styles.vsSide}>
-                    <PlayerAvatar uri={me?.avatar_url} name={me?.display_name ?? me?.username} size={64} />
+                    <PlayerAvatar uri={me?.avatar_url} name={me?.display_name ?? me?.username} size={56} />
                     <Text style={styles.vsName}>{myName}</Text>
                   </View>
 
@@ -137,7 +137,7 @@ export default function FriendHeadToHead() {
                   </Animated.View>
 
                   <View style={styles.vsSide}>
-                    <PlayerAvatar uri={friend?.avatar_url} name={theirName} size={64} />
+                    <PlayerAvatar uri={friend?.avatar_url} name={theirName} size={56} />
                     <Text style={styles.vsName}>{theirName}</Text>
                   </View>
                 </View>
@@ -163,7 +163,7 @@ export default function FriendHeadToHead() {
             {/* Artists battled over */}
             {s.artists.length > 0 ? (
               <Animated.View entering={FadeInDown.delay(180).duration(500)}>
-                <GlassCard borderRadius={24}>
+                <GlassCard borderRadius={20} padding={16}>
                   <Text style={styles.sectionTitle}>Artists you've battled over</Text>
                   <ScrollView
                     horizontal
@@ -182,7 +182,7 @@ export default function FriendHeadToHead() {
             {/* Highlights */}
             {s.played > 0 ? (
               <Animated.View entering={FadeInDown.delay(260).duration(500)}>
-                <GlassCard borderRadius={24}>
+                <GlassCard borderRadius={20} padding={16}>
                   <Text style={styles.sectionTitle}>Highlights</Text>
                   <View style={styles.grid}>
                     {s.biggestWin ? (
@@ -239,7 +239,7 @@ export default function FriendHeadToHead() {
             {/* Recent matches */}
             {matches.length > 0 ? (
               <Animated.View entering={FadeInDown.delay(340).duration(500)}>
-                <GlassCard borderRadius={24}>
+                <GlassCard borderRadius={20} padding={16}>
                   <Text style={styles.sectionTitle}>Recent matches</Text>
                   <View style={styles.matchList}>
                     {matches.slice(0, 10).map((m) => (
@@ -406,7 +406,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: Spacing.containerPadding,
-    gap: Spacing.md,
+    gap: 12,
   },
   topBar: {
     flexDirection: 'row',
@@ -460,8 +460,8 @@ const styles = StyleSheet.create({
   },
   bigScore: {
     fontFamily: 'Antonio',
-    fontSize: 54,
-    lineHeight: 62,
+    fontSize: 44,
+    lineHeight: 52,
     color: 'rgba(255, 255, 255, 0.72)',
   },
   bigScoreLead: {
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: Spacing.sm,
-    marginTop: Spacing.md,
+    marginTop: 12,
   },
   chip: {
     flexDirection: 'row',
@@ -510,20 +510,20 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: Colors.textSubtle,
     textAlign: 'center',
-    marginTop: Spacing.md,
+    marginTop: 12,
   },
   sectionTitle: {
     fontFamily: 'Inter-Bold',
     fontSize: 15,
     color: Colors.primary,
-    marginBottom: Spacing.md,
+    marginBottom: 12,
   },
   artistScroll: {
-    marginHorizontal: -Spacing.containerPadding,
+    marginHorizontal: -Spacing.md,
   },
   artistScrollContent: {
     gap: Spacing.sm,
-    paddingHorizontal: Spacing.containerPadding,
+    paddingHorizontal: Spacing.md,
   },
   artistCard: {
     width: 112,
@@ -553,7 +553,7 @@ const styles = StyleSheet.create({
   highlight: {
     width: '48%',
     flexGrow: 1,
-    padding: Spacing.md,
+    padding: 12,
     borderRadius: BorderRadius.lg,
     backgroundColor: 'rgba(255, 255, 255, 0.11)',
     borderWidth: 1,
@@ -568,7 +568,7 @@ const styles = StyleSheet.create({
   },
   highlightValue: {
     fontFamily: 'Inter-Bold',
-    fontSize: 18,
+    fontSize: 16,
     color: '#ffffff',
   },
   highlightSub: {
@@ -577,7 +577,7 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
   },
   matchList: {
-    gap: Spacing.md,
+    gap: 12,
   },
   matchRow: {
     flexDirection: 'row',
@@ -636,7 +636,7 @@ const styles = StyleSheet.create({
   },
   challengeText: {
     fontFamily: 'Inter-Bold',
-    fontSize: 16,
+    fontSize: 15,
     color: '#000000',
   },
 });

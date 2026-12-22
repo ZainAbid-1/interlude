@@ -37,5 +37,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.18)',
   },
-  title: { flex: 1, fontFamily: 'Inter-Bold', fontSize: 24, lineHeight: 30, color: '#ffffff' },
+  title: { flex: 1, fontFamily: 'Inter-Bold', fontSize: 22, lineHeight: 28, color: '#ffffff' },
 });

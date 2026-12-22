@@ -51,7 +51,7 @@ export function HomeStats() {
   const rival = [...friends].sort((a, b) => games(b) - games(a))[0];
 
   return (
-    <GlassCard borderRadius={24} padding={20} sheen>
+    <GlassCard borderRadius={20} padding={16} sheen>
       {me ? (
         <Record me={me} />
       ) : (
@@ -189,7 +189,7 @@ function LinkRow({
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  label: { fontFamily: 'Inter-Bold', fontSize: 16, color: Colors.primary },
+  label: { fontFamily: 'Inter-Bold', fontSize: 15, color: Colors.primary },
   place: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -207,35 +207,35 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    marginTop: 10,
+    marginTop: 6,
   },
-  rating: { fontFamily: 'Inter-Bold', fontSize: 42, lineHeight: 48, letterSpacing: -1, color: '#ffffff' },
+  rating: { fontFamily: 'Inter-Bold', fontSize: 30, lineHeight: 36, letterSpacing: -1, color: '#ffffff' },
   change: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingVertical: 5,
     borderRadius: 20,
     overflow: 'hidden',
     borderWidth: 1,
   },
-  changeText: { fontFamily: 'Inter-Bold', fontSize: 14 },
+  changeText: { fontFamily: 'Inter-Bold', fontSize: 13 },
   track: {
-    height: 8,
-    borderRadius: 4,
-    marginTop: 14,
+    height: 6,
+    borderRadius: 3,
+    marginTop: 10,
     overflow: 'hidden',
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
   },
-  fill: { height: '100%', borderRadius: 4, backgroundColor: Colors.primary },
-  winRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 8 },
+  fill: { height: '100%', borderRadius: 3, backgroundColor: Colors.primary },
+  winRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 6 },
   winText: { fontFamily: 'Inter-Bold', fontSize: 13, color: Colors.onSurface },
   rivalRecord: { fontFamily: 'Inter-Bold' },
-  divider: { height: 1, backgroundColor: 'rgba(255, 255, 255, 0.16)', marginVertical: Spacing.md },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  divider: { height: 1, backgroundColor: 'rgba(255, 255, 255, 0.16)', marginVertical: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   rowText: { flex: 1, minWidth: 0 },
-  rowTitle: { fontFamily: 'Inter-Bold', fontSize: 16, lineHeight: 21, color: '#ffffff' },
+  rowTitle: { fontFamily: 'Inter-Bold', fontSize: 15, lineHeight: 20, color: '#ffffff' },
   rowHint: { fontFamily: 'Inter', fontSize: 13, lineHeight: 18, color: Colors.textSubtle },
   icon: {
     width: 44,

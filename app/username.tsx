@@ -162,7 +162,7 @@ export default function UsernameScreen() {
           </Animated.View>
 
           <Animated.View entering={FadeInDown.delay(250).duration(500)}>
-            <GlassCard borderRadius={24}>
+            <GlassCard borderRadius={20} padding={16}>
               <Text style={styles.label}>Username</Text>
               <View
                 style={[
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontFamily: 'Inter-Bold',
-    fontSize: 15,
+    fontSize: 14,
     color: '#ffffff',
     opacity: 0.9,
     marginTop: 6,

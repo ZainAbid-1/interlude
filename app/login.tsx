@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -9,12 +9,22 @@ import {
 } from 'react-native';
 import { WORDMARK_TEXT, wordmarkFontSize } from '../constants/wordmark';
 import { useRouter } from 'expo-router';
-import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  FadeInDown,
+  FadeInUp,
+  interpolate,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { AlbumCollageBackground } from '../components/AlbumCollageBackground';
 import { useAuthStore } from '../store/authStore';
 import { notify } from '../store/noticeStore';
-import { Colors, Spacing, BorderRadius } from '../constants/theme';
+import { Colors, Spacing } from '../constants/theme';
 
 // The wordmark is sized from the live window width so "INTERLUDE." always
 // fits on one line, whatever the phone or its font-size setting.
@@ -28,6 +38,7 @@ export default function LoginScreen() {
   const router = useRouter();
   const signInWithGoogle = useAuthStore((s) => s.signInWithGoogle);
   const [signingIn, setSigningIn] = useState(false);
+  const [pressed, setPressed] = useState(false);
   const { width: windowWidth } = useWindowDimensions();
   const title = titleLayout(windowWidth);
 
@@ -80,31 +91,57 @@ export default function LoginScreen() {
 
         {/* Google sign-in link / button */}
         <Animated.View entering={FadeInUp.delay(300).duration(800)} style={styles.actionContainer}>
-          <Pressable
-            onPress={handleGoogleSignIn}
-            disabled={signingIn}
-            style={({ pressed }) => [
-              styles.googleButton,
-              pressed && styles.buttonPressed,
-              signingIn && styles.buttonDisabled,
-            ]}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
-              {signingIn ? (
-                <ActivityIndicator color="#ffffff" size="small" style={{ marginRight: 8 }} />
-              ) : (
-                <View style={styles.googleIconContainer}>
-                  <Ionicons name="logo-google" size={20} color="#ffffff" />
-                </View>
-              )}
-              <Text style={styles.googleButtonText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                {signingIn ? 'Signing in...' : 'Sign in with Google'}
-              </Text>
-            </View>
-          </Pressable>
+          <View style={styles.buttonWrap}>
+            {signingIn ? null : <Glow />}
+            <Pressable
+              onPress={handleGoogleSignIn}
+              onPressIn={() => setPressed(true)}
+              onPressOut={() => setPressed(false)}
+              disabled={signingIn}
+              accessibilityRole="button"
+              accessibilityLabel="Continue with Google. Sign in or create an account."
+              accessibilityState={{ disabled: signingIn, busy: signingIn }}
+            >
+              <View style={[styles.googleButton, pressed && styles.buttonPressed, signingIn && styles.buttonDisabled]}>
+                {signingIn ? (
+                  <ActivityIndicator color="#0a0a0a" size="small" />
+                ) : (
+                  <Ionicons name="logo-google" size={20} color="#0a0a0a" />
+                )}
+                <Text style={styles.googleButtonText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                  {signingIn ? 'Signing in...' : 'Continue with Google'}
+                </Text>
+              </View>
+            </Pressable>
+          </View>
+          <Text style={styles.hint}>New here? This creates your account too.</Text>
         </Animated.View>
       </View>
     </View>
+  );
+}
+
+/** A soft light behind the button and a ring that spreads from it: "tap here". */
+function Glow() {
+  const still = useReducedMotion();
+  const wave = useSharedValue(0);
+
+  useEffect(() => {
+    if (still) return;
+    wave.value = withRepeat(withTiming(1, { duration: 2000, easing: Easing.out(Easing.quad) }), -1);
+  }, [still, wave]);
+
+  const glow = useAnimatedStyle(() => ({ opacity: still ? 0.8 : interpolate(wave.value, [0, 0.4, 1], [0.45, 1, 0.45]) }));
+  const ring = useAnimatedStyle(() => ({
+    opacity: still ? 0 : interpolate(wave.value, [0, 0.15, 1], [0, 0.7, 0]),
+    transform: [{ scaleX: 1 + wave.value * 0.12 }, { scaleY: 1 + wave.value * 0.6 }],
+  }));
+
+  return (
+    <>
+      <Animated.View pointerEvents="none" style={[styles.glow, glow]} />
+      <Animated.View pointerEvents="none" style={[styles.ring, ring]} />
+    </>
   );
 }
 
@@ -137,44 +174,30 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 320,
     alignItems: 'center',
-    gap: 16,
+    gap: 20,
   },
+  buttonWrap: { width: '100%' },
+  // Both sit exactly behind the button and only show around its edges.
+  glow: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 28,
+    backgroundColor: '#ffffff',
+    boxShadow: '0px 0px 32px 8px rgba(255, 255, 255, 0.6)',
+  },
+  ring: { ...StyleSheet.absoluteFillObject, borderRadius: 28, borderWidth: 2, borderColor: '#ffffff' },
   googleButton: {
-    width: '100%',
     height: 56,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(20, 20, 20, 0.85)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.35)',
-    borderRadius: BorderRadius.full,
+    gap: 12,
     paddingHorizontal: 24,
-    shadowColor: '#ffffff',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 8,
+    borderRadius: 28,
+    overflow: 'hidden',
+    backgroundColor: '#ffffff',
   },
-  buttonPressed: {
-    transform: [{ scale: 0.98 }],
-    borderColor: 'rgba(255, 255, 255, 0.6)',
-    backgroundColor: 'rgba(40, 40, 40, 0.95)',
-  },
-  buttonDisabled: {
-    opacity: 0.7,
-  },
-  googleIconContainer: {
-    marginRight: 12,
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  googleButtonText: {
-    fontFamily: 'Inter-Bold',
-    fontSize: 16,
-    color: '#ffffff',
-    letterSpacing: 0.3,
-  },
+  buttonPressed: { backgroundColor: '#d9d9d9' },
+  buttonDisabled: { opacity: 0.7 },
+  googleButtonText: { fontFamily: 'Inter-Bold', fontSize: 16, color: '#0a0a0a', flexShrink: 1 },
+  hint: { fontFamily: 'Inter', fontSize: 13, lineHeight: 18, color: Colors.textSubtle, textAlign: 'center' },
 });

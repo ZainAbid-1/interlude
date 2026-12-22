@@ -210,7 +210,7 @@ export default function SettingsScreen() {
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 84 }]}
         showsVerticalScrollIndicator={false}
       >
         <Animated.View entering={FadeInDown.delay(100).duration(500)} style={styles.header}>
@@ -219,9 +219,9 @@ export default function SettingsScreen() {
 
         {/* Profile */}
         <Animated.View entering={FadeInDown.delay(150).duration(500)}>
-          <GlassCard borderRadius={24} padding={20}>
+          <GlassCard borderRadius={20} padding={16}>
             <View style={styles.profileRow}>
-              <PlayerAvatar uri={profile?.avatar_url} name={profile?.display_name || profile?.username} size={64} />
+              <PlayerAvatar uri={profile?.avatar_url} name={profile?.display_name || profile?.username} size={56} />
               <View style={styles.flex}>
                 <Text style={styles.displayName}>
                   {name}
@@ -684,7 +684,7 @@ function Row({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },
-  statusCard: { padding: 16, gap: 14 },
+  statusCard: { padding: 16, gap: 12 },
   statusLoading: { alignItems: 'center', paddingVertical: 28 },
   statusTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
   statusIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
@@ -727,9 +727,9 @@ const styles = StyleSheet.create({
   },
   onDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.correct },
   onPillText: { fontFamily: 'Inter-Bold', fontSize: 13, color: Colors.correct },
-  scrollContent: { padding: Spacing.containerPadding, gap: Spacing.md },
+  scrollContent: { padding: Spacing.containerPadding, gap: 12 },
   flex: { flex: 1 },
-  header: { marginTop: Spacing.md, marginBottom: Spacing.xs },
+  header: { marginTop: Spacing.xs, marginBottom: Spacing.xs },
   headerTitle: {
     fontFamily: 'Antonio',
     fontSize: 40,
@@ -761,18 +761,18 @@ const styles = StyleSheet.create({
   stats: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: Spacing.md,
-    paddingVertical: 12,
+    marginTop: 12,
+    paddingVertical: 8,
     borderRadius: 16,
     backgroundColor: 'rgba(255, 255, 255, 0.11)',
-    minHeight: 64,
+    minHeight: 56,
   },
   statsLoading: { flex: 1 },
   stat: { flex: 1, alignItems: 'center', gap: 2 },
   statValue: { fontFamily: 'Inter-Bold', fontSize: 18, color: '#ffffff' },
   statLabel: { fontFamily: 'Inter', fontSize: 12, color: Colors.textMuted },
   statDivider: { width: 1, height: 28, backgroundColor: 'rgba(255, 255, 255, 0.12)' },
-  statsHint: { fontFamily: 'Inter', fontSize: 12, color: Colors.textMuted, marginTop: 8, textAlign: 'center' },
+  statsHint: { fontFamily: 'Inter', fontSize: 13, color: Colors.textMuted, marginTop: 8, textAlign: 'center' },
   sectionLabel: {
     fontFamily: 'Inter-Bold',
     fontSize: 12,
@@ -787,8 +787,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    minHeight: 60,
-    paddingVertical: 12,
+    minHeight: 56,
+    paddingVertical: 10,
     paddingHorizontal: 16,
   },
   rowDivider: { borderTopWidth: 1, borderTopColor: 'rgba(255, 255, 255, 0.14)' },
@@ -801,7 +801,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rowTitle: { fontFamily: 'Inter-Bold', fontSize: 15, color: '#ffffff' },
-  rowHint: { fontFamily: 'Inter', fontSize: 12, lineHeight: 17, color: Colors.textMuted, marginTop: 2 },
+  rowHint: { fontFamily: 'Inter', fontSize: 13, lineHeight: 18, color: Colors.textMuted, marginTop: 2 },
   rowValue: { fontFamily: 'Inter-Bold', fontSize: 13, color: Colors.textSubtle },
   // Same grid as Row: 16 padding, 36 icon column, 14 gap, so the text lines
   // up with the row title and the icons sit under the row icon.

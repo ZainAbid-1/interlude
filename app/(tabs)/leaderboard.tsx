@@ -146,7 +146,7 @@ export default function LeaderboardScreen() {
       <AlbumCollageBackground />
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 100 }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 84 }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#ffffff" />}
@@ -393,14 +393,14 @@ const TILE = 64;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
-  scrollContent: { padding: Spacing.containerPadding, gap: Spacing.md },
+  scrollContent: { padding: Spacing.containerPadding, gap: 12 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
     minHeight: 44,
-    marginTop: Spacing.md,
+    marginTop: Spacing.xs,
     marginBottom: Spacing.xs,
   },
   searchButton: {
@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
   scopes: { flexDirection: 'row', gap: 18 },
   scope: { paddingBottom: 4, borderBottomWidth: 3, borderBottomColor: 'transparent' },
   scopeActive: { borderBottomColor: '#ffffff' },
-  scopeText: { fontFamily: 'Inter-Bold', fontSize: 18, lineHeight: 24, color: Colors.textMuted },
+  scopeText: { fontFamily: 'Inter-Bold', fontSize: 16, lineHeight: 22, color: Colors.textMuted },
   scopeTextActive: { color: '#ffffff' },
   periods: {
     flexDirection: 'row',
@@ -507,13 +507,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   searchRowName: { flex: 1, fontFamily: 'Inter-Bold', fontSize: 14, color: '#ffffff' },
-  boardBlock: { gap: 14, marginTop: 4 },
-  boardTitle: { fontFamily: 'Inter-Bold', fontSize: 22, lineHeight: 28, color: '#ffffff' },
+  boardBlock: { gap: 12, marginTop: 4 },
+  boardTitle: { fontFamily: 'Inter-Bold', fontSize: 18, lineHeight: 24, color: '#ffffff' },
   boardSub: { fontFamily: 'Inter', fontSize: 13, lineHeight: 18, color: Colors.textSubtle, marginTop: 2 },
   // Roughly the leader's card, so switching boards doesn't make the page jump.
-  loading: { minHeight: 230 },
-  mutedText: { fontFamily: 'Inter', fontSize: 12, color: Colors.textMuted },
-  hint: { fontFamily: 'Inter', fontSize: 12, color: Colors.textSubtle, textAlign: 'center' },
+  loading: { minHeight: 190 },
+  mutedText: { fontFamily: 'Inter', fontSize: 13, color: Colors.textMuted },
+  hint: { fontFamily: 'Inter', fontSize: 13, color: Colors.textSubtle, textAlign: 'center' },
   emptyBlock: { alignItems: 'center', gap: 14, paddingVertical: 8 },
   emptyText: { fontFamily: 'Inter', fontSize: 14, lineHeight: 20, color: Colors.textSubtle, textAlign: 'center' },
   emptyButton: {

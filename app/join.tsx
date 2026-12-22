@@ -65,7 +65,7 @@ export default function JoinRoomScreen() {
         <PageHeader title="Join a Room" />
         <Text style={styles.intro}>Enter the 6-letter code your friend shared with you.</Text>
 
-        <GlassCard borderRadius={24} padding={20}>
+        <GlassCard borderRadius={20} padding={16}>
           <View style={styles.joinLabelRow}>
             <Text style={styles.joinLabel}>Room Code</Text>
             <Pressable onPress={pasteCode} hitSlop={8} accessibilityRole="button" accessibilityLabel="Paste room code">
@@ -121,13 +121,13 @@ export default function JoinRoomScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#0a0a0a' },
   content: { paddingHorizontal: Spacing.containerPadding, paddingTop: Spacing.md, gap: Spacing.md },
-  intro: { fontFamily: 'Inter', fontSize: 15, lineHeight: 22, color: Colors.onSurfaceVariant },
+  intro: { fontFamily: 'Inter', fontSize: 14, lineHeight: 20, color: Colors.onSurfaceVariant },
 
   joinLabelRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: Spacing.md,
+    marginBottom: 12,
   },
   joinLabel: {
     fontFamily: 'Inter',
@@ -165,7 +165,8 @@ const styles = StyleSheet.create({
   joinButton: {
     backgroundColor: Colors.primary,
     borderRadius: BorderRadius.lg,
-    paddingVertical: 16,
+    minHeight: 54,
+    justifyContent: 'center',
     alignItems: 'center',
   },
   joinButtonDisabled: {
@@ -173,7 +174,7 @@ const styles = StyleSheet.create({
   },
   joinButtonText: {
     fontFamily: 'Inter-Bold',
-    fontSize: 16,
+    fontSize: 15,
     color: Colors.background,
   },
 });

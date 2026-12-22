@@ -121,7 +121,7 @@ export default function HomeScreen() {
           style={styles.scroll}
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingBottom: insets.bottom + 100 },
+            { paddingBottom: insets.bottom + 84 },
           ]}
           showsVerticalScrollIndicator={false}
         >
@@ -150,7 +150,7 @@ export default function HomeScreen() {
         {/* Create Room */}
         <Animated.View entering={FadeInDown.delay(350).duration(600)}>
           <Pressable onPress={() => router.navigate('/create')} accessibilityRole="button">
-            <GlassCard borderRadius={24} padding={0}>
+            <GlassCard borderRadius={20} padding={0}>
               <View style={styles.actionCard}>
                 <View style={styles.actionCardLeft}>
                   <View style={[styles.actionIcon, styles.actionIconMain]}>
@@ -165,7 +165,7 @@ export default function HomeScreen() {
                     <Text style={styles.actionDesc}>
                       {openRoom
                         ? `Room ${openRoom} is open${openRoomArtist ? ` with ${openRoomArtist}` : ''}`
-                        : 'Pick an artist, then challenge a friend'}
+                        : 'Pick an artist, invite a friend'}
                     </Text>
                   </View>
                 </View>
@@ -182,7 +182,7 @@ export default function HomeScreen() {
         {/* Join Room */}
         <Animated.View entering={FadeInDown.delay(450).duration(600)}>
           <Pressable onPress={() => router.navigate('/join')} accessibilityRole="button">
-            <GlassCard borderRadius={24} padding={0}>
+            <GlassCard borderRadius={20} padding={0}>
               <View style={styles.actionCard}>
                 <View style={styles.actionCardLeft}>
                   <View style={styles.actionIcon}>
@@ -195,7 +195,7 @@ export default function HomeScreen() {
                   <View style={styles.actionTextContainer}>
                     <Text style={styles.actionTitle}>Join a Room</Text>
                     <Text style={styles.actionDesc}>
-                      Got a 6-letter code? Enter it here
+                      Enter your 6-letter code
                     </Text>
                   </View>
                 </View>
@@ -280,11 +280,11 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: Spacing.containerPadding,
-    gap: Spacing.md,
+    gap: 12,
   },
   header: {
-    marginBottom: Spacing.sm,
-    marginTop: Spacing.md,
+    marginBottom: Spacing.xs,
+    marginTop: Spacing.xs,
   },
   logoRow: {
     flexDirection: 'row',
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontFamily: 'Inter-Bold',
-    fontSize: 15,
+    fontSize: 14,
     color: '#ffffff',
     marginTop: 4,
     letterSpacing: 0.3,
@@ -351,17 +351,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: Spacing.lg,
+    padding: 14,
   },
   actionCardLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.md,
+    gap: 14,
     flex: 1,
   },
   actionIcon: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     borderRadius: 14,
     backgroundColor: 'rgba(255, 255, 255, 0.14)',
     alignItems: 'center',
@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
   },
   actionTitle: {
     fontFamily: 'Inter-Bold',
-    fontSize: 18,
+    fontSize: 16,
     color: Colors.primary,
     marginBottom: 2,
   },

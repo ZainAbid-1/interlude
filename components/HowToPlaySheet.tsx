@@ -175,8 +175,8 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: 'Inter-Bold',
-    fontSize: 22,
-    lineHeight: 28,
+    fontSize: 18,
+    lineHeight: 24,
     color: '#ffffff',
     textAlign: 'center',
   },
@@ -199,14 +199,14 @@ const styles = StyleSheet.create({
   },
   stepTitle: {
     fontFamily: 'Inter-Bold',
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 15,
+    lineHeight: 20,
     color: '#ffffff',
   },
   stepText: {
     fontFamily: 'Inter',
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 19,
     color: Colors.textSubtle,
     marginTop: 2,
   },
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     fontFamily: 'Inter-Bold',
-    fontSize: 16,
+    fontSize: 15,
     color: '#000000',
   },
 });

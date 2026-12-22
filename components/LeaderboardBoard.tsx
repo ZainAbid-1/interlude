@@ -18,7 +18,7 @@ const MEDALS = [
 ];
 const medalOf = (rank: number) => MEDALS[Math.min(Math.max(rank, 1), 3) - 1];
 
-const PHOTO = 230;
+const PHOTO = 190;
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 const signed = (n: number) => (n > 0 ? `+${fmt(n)}` : fmt(n));
@@ -132,7 +132,7 @@ function Leader({
         />
 
         <View style={styles.leaderTop}>
-          <PlayerAvatar uri={row.avatar_url} name={nameOf(row)} size={56} ring={medal.solid} />
+          <PlayerAvatar uri={row.avatar_url} name={nameOf(row)} size={48} ring={medal.solid} />
           <View style={[styles.crown, { backgroundColor: medal.solid }]}>
             <Ionicons name="trophy" size={13} color="#0a0a0a" />
             <Text style={styles.crownText}>Number 1</Text>
@@ -196,7 +196,7 @@ function RunnerUp({ row, mode, chase }: { row: LeaderboardRow; mode: BoardMode; 
       <View style={[styles.tile, { borderColor: medal.edge }]}>
         <LinearGradient colors={[medal.tint, 'rgba(0, 0, 0, 0)']} style={StyleSheet.absoluteFill} />
         <View style={styles.tileTop}>
-          <PlayerAvatar uri={row.avatar_url} name={nameOf(row)} size={44} ring={medal.solid} />
+          <PlayerAvatar uri={row.avatar_url} name={nameOf(row)} size={40} ring={medal.solid} />
           <Text style={[styles.tileRank, { color: medal.solid }]} allowFontScaling={false}>
             {row.rank}
           </Text>
@@ -345,12 +345,12 @@ function Tap({
 }
 
 const styles = StyleSheet.create({
-  board: { gap: 10 },
+  board: { gap: 8 },
   main: { flex: 1, minWidth: 0 },
   right: { alignItems: 'flex-end', flexShrink: 0 },
   nameLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2 },
   facts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 2, marginTop: 3 },
-  small: { fontFamily: 'Inter', fontSize: 12, lineHeight: 16, color: Colors.textSubtle },
+  small: { fontFamily: 'Inter', fontSize: 13, lineHeight: 18, color: Colors.textSubtle },
   chase: { fontFamily: 'Inter-Bold', fontSize: 12, lineHeight: 16, color: '#ffffff', marginTop: 3 },
   unit: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   unitChange: { fontFamily: 'Inter-Bold', fontSize: 12, lineHeight: 16, marginRight: 3 },
@@ -359,10 +359,10 @@ const styles = StyleSheet.create({
 
   leader: {
     minHeight: PHOTO,
-    padding: 20,
+    padding: 16,
     justifyContent: 'space-between',
-    gap: 24,
-    borderRadius: 28,
+    gap: 12,
+    borderRadius: 20,
     borderWidth: 1,
     overflow: 'hidden',
     backgroundColor: '#1d1a14',
@@ -370,11 +370,11 @@ const styles = StyleSheet.create({
   leaderPhoto: { position: 'absolute', top: 0, right: 0, width: PHOTO, height: PHOTO },
   leaderNumeral: {
     position: 'absolute',
-    right: 20,
-    top: 4,
+    right: 16,
+    top: 0,
     fontFamily: 'Inter-Bold',
-    fontSize: 84,
-    lineHeight: 104,
+    fontSize: 64,
+    lineHeight: 80,
     letterSpacing: -3,
     opacity: 0.4,
   },
@@ -395,57 +395,57 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    marginTop: 6,
+    marginTop: 2,
   },
   weekTag: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingVertical: 5,
     borderRadius: 18,
     borderWidth: 1,
     overflow: 'hidden',
     // Dark, not tinted: red and green stay readable on the gold.
     backgroundColor: 'rgba(10, 10, 10, 0.72)',
   },
-  weekTagText: { fontFamily: 'Inter-Bold', fontSize: 14 },
+  weekTagText: { fontFamily: 'Inter-Bold', fontSize: 13 },
   track: {
-    height: 8,
-    borderRadius: 4,
-    marginTop: 14,
+    height: 6,
+    borderRadius: 3,
+    marginTop: 10,
     overflow: 'hidden',
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
   },
-  fill: { height: '100%', borderRadius: 4, backgroundColor: '#ffffff' },
-  winRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 8 },
+  fill: { height: '100%', borderRadius: 3, backgroundColor: '#ffffff' },
+  winRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 6 },
   winText: { fontFamily: 'Inter-Bold', fontSize: 13, color: '#ffffff' },
-  leaderName: { fontFamily: 'Inter-Bold', fontSize: 23, lineHeight: 29, color: '#ffffff', flexShrink: 1 },
-  leaderScore: { fontFamily: 'Inter-Bold', fontSize: 42, lineHeight: 50, letterSpacing: -1, color: '#ffffff' },
+  leaderName: { fontFamily: 'Inter-Bold', fontSize: 18, lineHeight: 24, color: '#ffffff', flexShrink: 1 },
+  leaderScore: { fontFamily: 'Inter-Bold', fontSize: 30, lineHeight: 37, letterSpacing: -1, color: '#ffffff' },
 
-  pair: { flexDirection: 'row', gap: 10 },
+  pair: { flexDirection: 'row', gap: 8 },
   pairItem: { flex: 1 },
   tile: {
     flexGrow: 1,
-    padding: 16,
-    borderRadius: 24,
+    padding: 12,
+    borderRadius: 18,
     borderWidth: 1,
     overflow: 'hidden',
     backgroundColor: 'rgba(24, 24, 24, 0.94)',
   },
-  tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  tileRank: { fontFamily: 'Inter-Bold', fontSize: 32, lineHeight: 40, letterSpacing: -1 },
-  tileName: { fontFamily: 'Inter-Bold', fontSize: 16, lineHeight: 21, color: '#ffffff', flexShrink: 1 },
-  tileFoot: { marginTop: 'auto', paddingTop: 8 },
-  tileScore: { fontFamily: 'Inter-Bold', fontSize: 26, lineHeight: 33, letterSpacing: -0.5, color: '#ffffff' },
+  tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
+  tileRank: { fontFamily: 'Inter-Bold', fontSize: 24, lineHeight: 30, letterSpacing: -1 },
+  tileName: { fontFamily: 'Inter-Bold', fontSize: 15, lineHeight: 20, color: '#ffffff', flexShrink: 1 },
+  tileFoot: { marginTop: 'auto', paddingTop: 4 },
+  tileScore: { fontFamily: 'Inter-Bold', fontSize: 20, lineHeight: 26, letterSpacing: -0.5, color: '#ffffff' },
 
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 12,
+    paddingVertical: 9,
     paddingHorizontal: 14,
-    borderRadius: 20,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.12)',
     backgroundColor: 'rgba(24, 24, 24, 0.9)',
@@ -455,12 +455,12 @@ const styles = StyleSheet.create({
     minWidth: 24,
     textAlign: 'center',
     fontFamily: 'Inter-Bold',
-    fontSize: 17,
-    lineHeight: 24,
+    fontSize: 15,
+    lineHeight: 21,
     color: Colors.textSubtle,
   },
   rowName: { fontFamily: 'Inter-Bold', fontSize: 15, lineHeight: 20, color: '#ffffff', flexShrink: 1 },
-  rowScore: { fontFamily: 'Inter-Bold', fontSize: 19, lineHeight: 25, color: '#ffffff' },
+  rowScore: { fontFamily: 'Inter-Bold', fontSize: 16, lineHeight: 22, color: '#ffffff' },
   apart: {
     fontFamily: 'Inter-Bold',
     fontSize: 13,
