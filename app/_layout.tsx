@@ -129,6 +129,8 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="username" options={{ gestureEnabled: false }} />
         <Stack.Screen name="friend/[id]" />
+        <Stack.Screen name="create" />
+        <Stack.Screen name="join" />
         <Stack.Screen
           name="game"
           options={{

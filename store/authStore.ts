@@ -21,7 +21,8 @@ interface AuthState {
   profile: UserProfile | null;
   loading: boolean;
   hydrate: () => () => void;
-  signInWithGoogle: () => Promise<{ error: string | null }>;
+  /** `leaving`: the browser is on its way to the sign-in page; not signed in yet. */
+  signInWithGoogle: () => Promise<{ error: string | null; leaving?: boolean }>;
   signOut: () => Promise<void>;
   /** Sets (or changes) the username and updates the profile in place. */
   saveUsername: (username: string) => Promise<{ error: string | null }>;
@@ -107,9 +108,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             redirectTo: window.location.origin + '/callback',
           },
         });
-        // signInWithOAuth on web automatically navigates the browser; no return value needed.
+        // The browser navigates away by itself; /callback finishes the sign-in.
         if (error) return { error: error.message };
-        return { error: null };
+        return { error: null, leaving: true };
       }
 
       // ── NATIVE (Expo Go / dev build) ──────────────────────────────────────
@@ -147,13 +148,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       const accessToken = params?.access_token;
       const refreshToken = params?.refresh_token;
-      if (accessToken && refreshToken) {
-        const { error: sessionError } = await supabase.auth.setSession({
-          access_token: accessToken,
-          refresh_token: refreshToken,
-        });
-        if (sessionError) return { error: sessionError.message };
+      if (!accessToken || !refreshToken) {
+        return { error: params?.error_description ?? "Google didn't finish the sign-in. Try again." };
       }
+      const { error: sessionError } = await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      });
+      if (sessionError) return { error: sessionError.message };
       return { error: null };
     } catch (e) {
       return { error: (e as Error)?.message ?? 'Sign in failed' };

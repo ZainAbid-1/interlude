@@ -257,4 +257,4 @@ EAS prints a download link and a QR code when the build finishes. Add the same `
 
 ## Credits
 
-Song data, album covers and audio previews from Apple's [iTunes Search API](https://performance-partners.apple.com/search-api). Interlude is not affiliated with Apple.
+Song data, album covers and audio previews from Apple's [iTunes Search API](https://performance-partners.apple.com/search-api). Artist photos from [Wikimedia Commons](https://commons.wikimedia.org), each credited in the app. Interlude is not affiliated with Apple.

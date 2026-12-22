@@ -389,7 +389,7 @@ export default function FriendsScreen() {
                             primary
                             onPress={() =>
                               router.navigate({
-                                pathname: '/(tabs)',
+                                pathname: '/create',
                                 params: { challenge: f.id, challengeName: nameOf(f) },
                               })
                             }

@@ -8,6 +8,6 @@ type TabsPath = '/(tabs)' | '/(tabs)/friends';
  * the tabs: that adds a second copy of every tab, one more after each match,
  * until the phone runs out of memory.
  */
-export function goHome(path: TabsPath = '/(tabs)', params?: Record<string, string>) {
-  router.dismissTo(params ? { pathname: path, params } : path);
+export function goHome(path: TabsPath = '/(tabs)') {
+  router.dismissTo(path);
 }

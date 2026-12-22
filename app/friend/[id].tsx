@@ -66,7 +66,10 @@ export default function FriendHeadToHead() {
 
   const challenge = () => {
     if (!friend) return;
-    goHome('/(tabs)', { challenge: friend.id, challengeName: friend.display_name || `@${friend.username}` });
+    router.navigate({
+      pathname: '/create',
+      params: { challenge: friend.id, challengeName: friend.display_name || `@${friend.username}` },
+    });
   };
 
   return (

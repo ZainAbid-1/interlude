@@ -12,7 +12,8 @@
  * - A match only uses songs released under the artist's own profile, and
  *   skips karaoke, cover, sped-up, slowed, 8D and instrumental versions.
  * - Song pictures are Apple's official album artwork. Apple's free search
- *   has no artist photos, so artists are shown without a picture.
+ *   has no artist photos: an artist carries one of their covers, and their
+ *   photo comes from Wikimedia Commons where there is one (artistPhotos.ts).
  * - Artist search is ranked by popularity (see "Ranking by popularity").
  *
  * Apple allows roughly 20 requests a minute per phone: an artist search costs
@@ -23,13 +24,15 @@
 
 import { baseTitle, looksLikeSameSong, normalizeName } from './songTitles';
 import { recentMatchSongs } from './songHistory';
+import { loadArtistPhotos, wikipediaReach } from './artistPhotos';
 
 export interface Artist {
   id: string;
   name: string;
-  /** Artist picture; empty: Apple's free search has no artist photos. */
+  /** One of the artist's album covers (Apple); empty if none was found. */
   image: string;
-  thumb?: string;
+  /** Kind of music: tells artists with similar names apart. */
+  genre?: string;
 }
 
 const ITUNES = 'https://itunes.apple.com';
@@ -110,11 +113,14 @@ interface Profile {
    * AllMusic music database. Copycat and spam profiles never have one.
    */
   referenced: boolean;
+  genre?: string;
 }
 
 interface CheckedArtist extends Profile {
   /** Albums and singles released under this profile (up to the lookup cap). */
   releases: number;
+  /** Cover of one of their releases. */
+  cover?: string;
 }
 
 /** Is `a` more likely the real artist than `b`? Reference first, then catalogue size. */
@@ -173,10 +179,13 @@ async function searchProfiles(query: string, limit = 10): Promise<Profile[]> {
     if (!id || !name || seen.has(id)) continue;
     if (HIDDEN_CHARS.test(r.artistName) || FAKE_ARTIST_WORDS.test(name)) continue;
     seen.add(id);
-    out.push({ id, name, referenced: r.amgArtistId != null });
+    out.push({ id, name, referenced: r.amgArtistId != null, genre: r.primaryGenreName });
   }
   return out.slice(0, limit);
 }
+
+/** Cover size for an artist (shown at up to 72pt). */
+const ARTIST_COVER = 300;
 
 /** Counts each profile's own releases, in one request. */
 async function checkProfiles(profiles: Profile[]): Promise<CheckedArtist[]> {
@@ -185,22 +194,36 @@ async function checkProfiles(profiles: Profile[]): Promise<CheckedArtist[]> {
     `${ITUNES}/lookup?id=${profiles.map((p) => p.id).join(',')}&entity=album&limit=50`
   );
   const releases = new Map<string, number>();
+  const covers = new Map<string, string>();
   for (const r of (data?.results ?? []) as any[]) {
     if (r?.wrapperType !== 'collection') continue;
     const id = String(r.artistId);
     releases.set(id, (releases.get(id) ?? 0) + 1);
+    if (!covers.has(id) && r.artworkUrl100) covers.set(id, artwork(r.artworkUrl100, ARTIST_COVER));
   }
-  return profiles.map((p) => ({ ...p, releases: releases.get(p.id) ?? 0 }));
+  return profiles.map((p) => ({ ...p, releases: releases.get(p.id) ?? 0, cover: covers.get(p.id) }));
 }
 
 // ─── Ranking by popularity ───────────────────────────────────────────
 //
 // Apple publishes no stream counts, and its artist search ranks by spelling,
-// not fame ("talha" listed unknown Talhas and missed Talhah Yunus). Its song
-// search, though, lists the most played songs first. So each artist gets a
-// popularity score from that list: every song they are credited on (lead or
-// featured) adds points, more the higher the song sits. Artists are shown by
-// that score; ones with no songs there follow in Apple's own order.
+// not fame ("weekend" put an unknown Weekend above The Weeknd). So each artist
+// gets a popularity from 0 to 1, out of three signs:
+//
+//   60%  reach      Wikipedia languages with a page about them (log scale)
+//   30%  songs      points for every song they are credited on in Apple's song
+//                   search, which lists the most played first; relative to the
+//                   best in the list
+//   10%  catalogue  how much they have released (log scale)
+//
+// and a match from 0 to 1 for how close the name is to what was typed (exact,
+// starts the same, small typo, unrelated). They are ordered by
+//
+//   match x (popularity + a small base)
+//
+// The base lets the exact name win among artists nobody knows. Without
+// Wikipedia (offline, or no page: many local artists) songs and catalogue
+// still order them.
 
 /** Songs looked at for popularity. */
 const POPULARITY_SONGS = 200;
@@ -265,20 +288,72 @@ async function songPopularity(query: string): Promise<Popularity> {
   return scoreSongs(data?.results ?? []);
 }
 
-/**
- * Artists whose name fits what was typed first, then Apple's related
- * suggestions (kept: they rescue typos like "weekend"). Each group most
- * popular first, keeping the given order among equal scores.
- */
-export function rankByPopularity<T extends { name: string }>(list: T[], pop: Popularity, query: string): T[] {
+const WEIGHT = { reach: 0.6, songs: 0.3, catalogue: 0.1 };
+/** Wikipedia pages that count as world famous (Drake, The Weeknd: 100 and up). */
+const FULL_REACH = 100;
+/** Releases that count as a full catalogue (the lookup cap). */
+const FULL_CATALOGUE = 50;
+const BASE_POPULARITY = 0.1;
+/** Match of a name Apple suggested that doesn't resemble the search: last, however famous. */
+const UNRELATED = 0.05;
+/** How long results wait for Wikipedia before ranking without it. */
+const REACH_WAIT_MS = 2500;
+
+/** 0 to 1 on a log scale: going from 1 to 10 counts as much as 10 to 100. */
+function logShare(value: number, full: number): number {
+  return Math.min(1, Math.log1p(value) / Math.log1p(full));
+}
+
+/** Letters to add, drop, change or swap to turn one word into the other. */
+function editDistance(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    }
+  }
+  return d[a.length][b.length];
+}
+
+/** How well a name matches what was typed, 0 to 1. A leading "The" never matters. */
+export function matchQuality(name: string, query: string): number {
+  const bare = (s: string) => compactName(s.replace(/^\s*the\s+(?=\S)/i, ''));
+  const n = bare(name);
+  const q = bare(query);
+  if (n === q) return 1;
+  if (nameFitsQuery(name, query)) return 0.95;
+  // Typos, against the whole name and against as much of it as was typed.
+  // (one letter more or less, for a missing or doubled letter: "arjit").
+  const starts = [q.length - 1, q.length, q.length + 1].map((end) => n.slice(0, end));
+  const typos = Math.min(...[n, ...starts].map((part) => editDistance(part, q)));
+  const allowed = q.length >= 8 ? 2 : q.length >= 4 ? 1 : 0;
+  return typos <= allowed ? 0.9 - 0.1 * typos : UNRELATED;
+}
+
+/** Best match for the search first (see "Ranking by popularity"). */
+export function rankByPopularity<T extends { id: string; name: string; releases: number }>(
+  list: T[],
+  pop: Popularity,
+  reach: Map<string, number> | null,
+  query: string
+): T[] {
+  const songs = (a: T) => pop.score.get(compactName(a.name)) ?? 0;
+  const topSongs = Math.max(...list.map(songs), Number.EPSILON);
+  const rank = (a: T) => {
+    const popularity =
+      WEIGHT.reach * logShare(reach?.get(a.id) ?? 0, FULL_REACH) +
+      WEIGHT.songs * (songs(a) / topSongs) +
+      WEIGHT.catalogue * logShare(a.releases, FULL_CATALOGUE);
+    return matchQuality(a.name, query) * (popularity + BASE_POPULARITY);
+  };
   return list
-    .map((a, i) => ({
-      a,
-      i,
-      fits: nameFitsQuery(a.name, query) ? 0 : 1,
-      s: pop.score.get(compactName(a.name)) ?? 0,
-    }))
-    .sort((x, y) => x.fits - y.fits || y.s - x.s || x.i - y.i)
+    .map((a, i) => ({ a, i, r: rank(a) }))
+    .sort((x, y) => y.r - x.r || x.i - y.i)
     .map((x) => x.a);
 }
 
@@ -317,11 +392,22 @@ export async function searchArtists(query: string, limit = 6): Promise<Artist[]>
 
   const seen = new Set<string>();
   const all = [...profiles, ...extra].filter((p) => !seen.has(p.id) && !!seen.add(p.id));
-  const real = keepRealArtists(await checkProfiles(all.slice(0, 15)));
-  const ranked = rankByPopularity(real, pop, q).map(({ id, name }) => ({ id, name, image: '' }));
+  const checked = all.slice(0, 15);
+  const ids = checked.map((p) => p.id);
+  const [withReleases, reach] = await Promise.all([checkProfiles(checked), wikipediaReach(ids, REACH_WAIT_MS)]);
+  const ranked = rankByPopularity(keepRealArtists(withReleases), pop, reach, q).map(
+    ({ id, name, genre, cover }): Artist => ({ id, name, image: cover ?? '', genre })
+  );
 
-  if (searchCache.size >= SEARCH_CACHE_SIZE) searchCache.delete(searchCache.keys().next().value!);
-  searchCache.set(cacheKey, ranked);
+  // Only for the ones shown, and not waited for: photos fill in over the
+  // covers as they arrive.
+  void loadArtistPhotos(ranked.slice(0, limit).map((a) => a.id));
+
+  // Ranked without Wikipedia: good enough to show, but not to remember.
+  if (reach) {
+    if (searchCache.size >= SEARCH_CACHE_SIZE) searchCache.delete(searchCache.keys().next().value!);
+    searchCache.set(cacheKey, ranked);
+  }
   return ranked.slice(0, limit);
 }
 

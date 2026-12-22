@@ -92,7 +92,9 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   box: {
-    width: 44,
+    // 44 wide, or less when six don't fit (narrow phones).
+    flex: 1,
+    maxWidth: 44,
     height: 56,
     borderRadius: BorderRadius.md,
     borderWidth: 1,

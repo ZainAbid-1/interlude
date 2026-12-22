@@ -32,7 +32,7 @@ Everything to paste into Play Console. Keep artist names, album covers and other
 >
 > Every song you hear links to Apple Music so you can listen to the full track.
 >
-> Interlude is an independent fan-made game. It is not affiliated with, endorsed or sponsored by any artist, record label or Apple. Song information, album covers and previews come from iTunes. All music belongs to its owners.
+> Interlude is an independent fan-made game. It is not affiliated with, endorsed or sponsored by any artist, record label or Apple. Song information, album covers and previews come from iTunes; artist photos come from Wikimedia Commons. All music belongs to its owners.
 
 **Category:** Games → Trivia (or Music)
 **Tags:** Music trivia, Multiplayer

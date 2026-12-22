@@ -197,7 +197,8 @@ function readData(n: Notifications.Notification): PushData | null {
 }
 
 function challengeBack(id: string, name: string) {
-  goHome('/(tabs)', { challenge: id, challengeName: name });
+  goHome();
+  router.push({ pathname: '/create', params: { challenge: id, challengeName: name } });
 }
 
 /** A round is being played: opening another screen would leave the match running unseen. */

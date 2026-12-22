@@ -34,7 +34,13 @@ export default function LoginScreen() {
   const handleGoogleSignIn = async () => {
     setSigningIn(true);
     try {
-      const { error } = await signInWithGoogle();
+      const { error, leaving } = await signInWithGoogle();
+      if (leaving) {
+        // Web: stay here until the sign-in page opens. The button comes back
+        // after a while in case it never does (or the player returns).
+        setTimeout(() => setSigningIn(false), 8000);
+        return;
+      }
       setSigningIn(false);
       if (error) {
         notify.error("Couldn't sign in with Google", error, {
