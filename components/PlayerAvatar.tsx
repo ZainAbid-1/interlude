@@ -10,10 +10,16 @@ export function PlayerAvatar({
   uri,
   name,
   size = 44,
+  ring,
+  dark = false,
 }: {
   uri?: string | null;
   name?: string | null;
   size?: number;
+  /** Colour of a thicker outline (leaderboard medals). */
+  ring?: string;
+  /** For white backgrounds. */
+  dark?: boolean;
 }) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -26,7 +32,14 @@ export function PlayerAvatar({
   const initial = (name ?? '').trim().replace(/^@/, '').charAt(0).toUpperCase() || '?';
 
   return (
-    <View style={[styles.frame, { width: size, height: size, borderRadius: size / 2 }]}>
+    <View
+      style={[
+        styles.frame,
+        dark && styles.dark,
+        { width: size, height: size, borderRadius: size / 2 },
+        ring ? { borderWidth: 2, borderColor: ring } : null,
+      ]}
+    >
       <Text style={[styles.initial, { fontSize: size * 0.4 }]}>{initial}</Text>
       {uri && !failed ? (
         <Image
@@ -50,6 +63,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.2)',
   },
+  dark: { backgroundColor: '#1f1f1f' },
   initial: {
     fontFamily: 'Inter-Bold',
     color: '#ffffff',

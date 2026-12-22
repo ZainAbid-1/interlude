@@ -5,7 +5,7 @@ import { View, StyleSheet } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius } from '../../constants/theme';
+import { Colors, Spacing } from '../../constants/theme';
 
 /**
  * Custom tab bar matching the Stitch reference:
@@ -150,7 +150,10 @@ const styles = StyleSheet.create({
   iconContainer: {
     width: 60,
     height: 34,
-    borderRadius: BorderRadius.full,
+    borderRadius: 17,
+    // Android can draw the highlight square unless it is clipped.
+    overflow: 'hidden',
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },

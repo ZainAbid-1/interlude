@@ -12,10 +12,10 @@ import { Colors } from '../constants/theme';
  * else a music note. Each layer stays underneath until the next has actually
  * loaded, so it never shows as an empty box and never flashes.
  */
-export function ArtistAvatar({ artist, size }: { artist: Artist; size: number }) {
+export function ArtistAvatar({ artist, size, radius }: { artist: Artist; size: number; radius?: number }) {
   const photo = useArtistPhotos((s) => s.photos[artist.id]);
   return (
-    <View style={[styles.frame, { width: size, height: size, borderRadius: Math.round(size * 0.24) }]}>
+    <View style={[styles.frame, { width: size, height: size, borderRadius: radius ?? Math.round(size * 0.24) }]}>
       <MaterialCommunityIcons name="music-note" size={size * 0.42} color="#ffffff" />
       <Layer uri={artist.image} />
       <Layer
@@ -32,9 +32,26 @@ export function ArtistAvatar({ artist, size }: { artist: Artist; size: number })
  * The same picture for an artist known only by name. The screen looks its
  * artists up with useArtistsByName; `cover` shows meanwhile, if there is one.
  */
-export function NamedArtistAvatar({ name, cover, size }: { name: string; cover?: string | null; size: number }) {
+export function NamedArtistAvatar({
+  name,
+  cover,
+  size,
+  radius,
+}: {
+  name: string;
+  cover?: string | null;
+  size: number;
+  /** Corner size; follows the picture's size unless given. */
+  radius?: number;
+}) {
   const found = useArtistNamed(name);
-  return <ArtistAvatar artist={{ id: found?.id ?? '', name, image: cover || found?.image || '' }} size={size} />;
+  return (
+    <ArtistAvatar
+      artist={{ id: found?.id ?? '', name, image: cover || found?.image || '' }}
+      size={size}
+      radius={radius}
+    />
+  );
 }
 
 function Layer({ uri, headers, style }: { uri?: string; headers?: Record<string, string>; style?: ImageStyle }) {

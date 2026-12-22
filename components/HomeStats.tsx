@@ -8,7 +8,7 @@ import { PlayerAvatar } from './PlayerAvatar';
 import { openHowToPlay } from './HowToPlaySheet';
 import { listFriends, Friend } from '../services/friends';
 import { getLeaderboard, LeaderboardRow } from '../services/leaderboard';
-import { Colors, Spacing, BorderRadius } from '../constants/theme';
+import { Colors, Spacing } from '../constants/theme';
 
 const games = (f: Friend) => f.wins + f.losses + f.draws;
 
@@ -204,7 +204,8 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: BorderRadius.full,
+    borderRadius: 20,
+    overflow: 'hidden',
     backgroundColor: 'rgba(255, 255, 255, 0.14)',
   },
   placeText: { fontFamily: 'Inter-Bold', fontSize: 12, color: Colors.primary },
@@ -223,7 +224,8 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: BorderRadius.full,
+    borderRadius: 20,
+    overflow: 'hidden',
     borderWidth: 1,
   },
   changeText: { fontFamily: 'Inter-Bold', fontSize: 14 },

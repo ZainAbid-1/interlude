@@ -13,9 +13,8 @@ import { router, useFocusEffect } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GlassCard } from '../../components/GlassCard';
 import { AlbumCollageBackground } from '../../components/AlbumCollageBackground';
-import { PlayerAvatar } from '../../components/PlayerAvatar';
+import { BoardMode, LeaderboardBoard } from '../../components/LeaderboardBoard';
 import { NamedArtistAvatar } from '../../components/ArtistAvatar';
 import { PhotoCredits } from '../../components/PhotoCredits';
 import { Colors, Spacing, BorderRadius } from '../../constants/theme';
@@ -30,8 +29,6 @@ import {
 import { useArtistsByName } from '../../services/artistsByName';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
-const secs = (ms: number | null) => (ms == null ? '-' : `${(ms / 1000).toFixed(1)}s`);
-const nameOf = (r: LeaderboardRow) => r.display_name || (r.username ? `@${r.username}` : 'Player');
 
 export default function LeaderboardScreen() {
   const insets = useSafeAreaInsets();
@@ -121,10 +118,11 @@ export default function LeaderboardScreen() {
     setQuery('');
   };
 
-  // A searched artist that isn't in the usual list stays visible as a chip.
-  const chipList: LeaderboardArtist[] = [
+  // The artists you know best come first. A searched artist that isn't in
+  // the usual list stays visible as a tile.
+  const tiles: LeaderboardArtist[] = [
     ...(selected && !artists.some((x) => x.artist_key === selected.artist_key) ? [selected] : []),
-    ...artists,
+    ...[...artists].sort((a, b) => (b.my_best ?? -1) - (a.my_best ?? -1)),
   ];
   // Pictures for every artist on screen; found by name, as that is all the
   // leaderboard has for older matches.
@@ -134,13 +132,8 @@ export default function LeaderboardScreen() {
   );
   const pictured = useArtistsByName(artistNames);
 
-  const me = rows.find((r) => r.is_me) ?? null;
-  const others = rows.filter((r) => !r.is_me || r.rank <= rowsBeforeGap(rows));
-  const pinnedMe = me && !others.includes(me) ? me : null;
-
-  const myArtists = artists
-    .filter((a) => a.my_matches > 0)
-    .sort((a, b) => (b.my_best ?? 0) - (a.my_best ?? 0));
+  const mode: BoardMode = selected ? 'artist' : period === 'week' ? 'week' : 'rating';
+  const nobody = rows.length === 0 || (scope === 'friends' && rows.every((r) => r.is_me));
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -153,28 +146,30 @@ export default function LeaderboardScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#ffffff" />}
       >
         <Animated.View entering={FadeInDown.delay(100).duration(500)} style={styles.header}>
-          <Text style={styles.headerTitle}>Leaderboard</Text>
+          <Text style={styles.headerTitle} numberOfLines={1} adjustsFontSizeToFit>
+            Leaderboard
+          </Text>
+          {searchOpen ? null : (
+            <Pressable
+              onPress={() => setSearchOpen(true)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Search artists"
+            >
+              <View style={styles.searchButton}>
+                <Ionicons name="search" size={20} color="#ffffff" />
+              </View>
+            </Pressable>
+          )}
         </Animated.View>
 
-        {/* Scope + period */}
+        {/* Who and when, on one line (two if the text is enlarged) */}
         <Animated.View entering={FadeInDown.delay(150).duration(500)} style={styles.controls}>
-          <Segmented
-            value={scope}
-            onChange={setScope}
-            options={[
-              { value: 'friends', label: 'Friends', icon: 'people' },
-              { value: 'global', label: 'Global', icon: 'globe-outline' },
-            ]}
-          />
-          <Segmented
-            small
-            value={period}
-            onChange={setPeriod}
-            options={[
-              { value: 'week', label: 'Last 7 days' },
-              { value: 'all', label: 'All time' },
-            ]}
-          />
+          <View style={styles.scopes}>
+            <ScopeTab label="Friends" active={scope === 'friends'} onPress={() => setScope('friends')} />
+            <ScopeTab label="Global" active={scope === 'global'} onPress={() => setScope('global')} />
+          </View>
+          <PeriodSwitch value={period} onChange={setPeriod} />
         </Animated.View>
 
         {/* Artist picker */}
@@ -230,19 +225,15 @@ export default function LeaderboardScreen() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chips}
+              style={styles.tilesScroll}
+              contentContainerStyle={styles.tiles}
             >
-              <Pressable onPress={() => setSearchOpen(true)} accessibilityLabel="Search artists">
-                <View style={styles.chip}>
-                  <Ionicons name="search" size={15} color="#ffffff" />
-                </View>
-              </Pressable>
-              <Chip label="All artists" active={artistKey === null} onPress={() => pickArtist(null)} />
-              {chipList.map((a) => (
-                <Chip
+              <ArtistTile label="All artists" icon="musical-notes" active={!selected} onPress={() => pickArtist(null)} />
+              {tiles.map((a) => (
+                <ArtistTile
                   key={a.artist_key}
                   label={a.artist_name}
-                  image={a.artist_image_url}
+                  artist={a}
                   active={artistKey === a.artist_key}
                   onPress={() => pickArtist(a)}
                 />
@@ -251,105 +242,54 @@ export default function LeaderboardScreen() {
           )}
         </Animated.View>
 
-        {/* Your artists */}
-        <Animated.View entering={FadeInDown.delay(250).duration(500)}>
-          <GlassCard borderRadius={24} padding={20}>
-            {selected ? (
-              <View style={styles.youRow}>
-                <NamedArtistAvatar name={selected.artist_name} cover={selected.artist_image_url} size={52} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>
-                    {selected.artist_name}
-                  </Text>
-                  <Text style={styles.youSub}>
-                    {me
-                      ? `Your best ${fmt(me.score)}  ·  #${me.rank} of ${me.total}`
-                      : `You haven't finished a ${selected.artist_name} match${period === 'week' ? ' in the last 7 days' : ''}`}
-                  </Text>
-                  <Text style={styles.mutedText}>
-                    {selected.matches} {selected.matches === 1 ? 'match' : 'matches'} played by everyone, all time
-                  </Text>
-                </View>
-              </View>
-            ) : myArtists.length > 0 ? (
-              <View>
-                <Text style={styles.cardTitle}>Your artists</Text>
-                <Text style={styles.youSub}>
-                  You know {myArtists[0].artist_name} best  ·  {myArtists.length}{' '}
-                  {myArtists.length === 1 ? 'artist' : 'artists'} played
-                </Text>
-                <View style={styles.myArtists}>
-                  {myArtists.slice(0, 3).map((a) => (
-                    <Pressable key={a.artist_key} onPress={() => pickArtist(a)} style={{ flex: 1 }}>
-                      <View style={styles.myArtist}>
-                        <NamedArtistAvatar name={a.artist_name} cover={a.artist_image_url} size={44} />
-                        <Text style={styles.myArtistName}>
-                          {a.artist_name}
-                        </Text>
-                        <Text style={styles.myArtistScore}>{fmt(a.my_best ?? 0)}</Text>
+        {/* Board */}
+        <Animated.View entering={FadeInDown.delay(250).duration(500)} style={styles.boardBlock}>
+          <View>
+            <Text style={styles.boardTitle} accessibilityRole="header">
+              {selected ? selected.artist_name : period === 'week' ? 'Climbing this week' : 'Top rated'}
+            </Text>
+            <Text style={styles.boardSub}>
+              {selected
+                ? `Best score in one match  ·  ${fmt(selected.matches)} ${selected.matches === 1 ? 'match' : 'matches'} played`
+                : period === 'week'
+                  ? 'Rating won or lost in the last 7 days'
+                  : 'Start at 1,000. Beat stronger players to climb.'}
+            </Text>
+          </View>
+
+          {loading ? (
+            <ActivityIndicator color="#ffffff" style={styles.loading} />
+          ) : error ? (
+            <Text style={styles.emptyText}>{error}</Text>
+          ) : (
+            <>
+              {rows.length > 0 ? <LeaderboardBoard rows={rows} mode={mode} artist={selected} /> : null}
+              {nobody ? (
+                <View style={styles.emptyBlock}>
+                  <Text style={styles.emptyText}>{emptyText(scope, period, selected?.artist_name)}</Text>
+                  {scope === 'friends' ? (
+                    <Pressable onPress={() => router.navigate('/friends')} accessibilityRole="button">
+                      <View style={styles.emptyButton}>
+                        <Text style={styles.emptyButtonText}>Challenge a friend</Text>
                       </View>
                     </Pressable>
-                  ))}
+                  ) : null}
                 </View>
-              </View>
-            ) : (
-              <View>
-                <Text style={styles.cardTitle}>Your artists</Text>
-                <Text style={styles.youSub}>
-                  Finish a match to see which artists you know best.
-                </Text>
-              </View>
-            )}
-          </GlassCard>
-        </Animated.View>
-
-        {/* Board */}
-        <Animated.View entering={FadeInDown.delay(300).duration(500)}>
-          <GlassCard borderRadius={24} padding={0}>
-            <View style={styles.boardHeader}>
-              <Text style={styles.cardTitle}>
-                {selected ? `Best scores · ${selected.artist_name}` : 'Rating · All artists'}
-              </Text>
-              <Text style={styles.mutedText}>
-                {selected
-                  ? 'Best single match'
-                  : period === 'week'
-                    ? 'Rating gained in the last 7 days'
-                    : 'Everyone starts at 1,000. Beat stronger players to climb faster.'}
-              </Text>
-              {rows.some((r) => r.is_friend) ? (
-                <Text style={styles.mutedText}>Tap a friend to see your head to head.</Text>
-              ) : null}
-            </View>
-
-            {loading ? (
-              <ActivityIndicator color="#ffffff" style={{ marginVertical: Spacing.lg }} />
-            ) : error ? (
-              <Text style={[styles.mutedText, styles.empty]}>{error}</Text>
-            ) : rows.length === 0 || (scope === 'friends' && rows.every((r) => r.is_me)) ? (
-              <View style={styles.emptyBlock}>
-                <Ionicons name="trophy-outline" size={32} color={Colors.textMuted} />
-                <Text style={styles.emptyText}>{emptyText(scope, period, selected?.artist_name)}</Text>
-                {rows.length > 0 ? <Row row={rows[0]} perArtist={!!selected} week={period === 'week'} /> : null}
-              </View>
-            ) : (
-              <View>
-                {others.map((r) => (
-                  <Row key={r.player_id} row={r} perArtist={!!selected} week={period === 'week'} />
-                ))}
-                {pinnedMe ? (
-                  <>
-                    <View style={styles.gap}>
-                      <View style={styles.gapLine} />
-                      <Text style={styles.mutedText}>Your spot</Text>
-                      <View style={styles.gapLine} />
-                    </View>
-                    <Row row={pinnedMe} perArtist={!!selected} week={period === 'week'} />
-                  </>
-                ) : null}
-              </View>
-            )}
-          </GlassCard>
+              ) : (
+                <>
+                  {selected && !rows.some((r) => r.is_me) ? (
+                    <Text style={styles.emptyText}>
+                      You haven&apos;t finished a {selected.artist_name} match
+                      {period === 'week' ? ' in the last 7 days' : ''} yet.
+                    </Text>
+                  ) : null}
+                  {rows.some((r) => r.is_friend) ? (
+                    <Text style={styles.hint}>Tap a friend to see your head to head</Text>
+                  ) : null}
+                </>
+              )}
+            </>
+          )}
         </Animated.View>
 
         <PhotoCredits artists={pictured} />
@@ -358,127 +298,45 @@ export default function LeaderboardScreen() {
   );
 }
 
-/** Your row sits in the list unless the server added it after the top cut. */
-function rowsBeforeGap(rows: LeaderboardRow[]): number {
-  const top = rows.filter((r) => !r.is_me);
-  const lastTop = top.length ? top[top.length - 1].rank : 0;
-  return Math.max(lastTop, top.length + 1);
-}
-
 function emptyText(scope: Scope, period: Period, artist?: string) {
   const when = period === 'week' ? ' in the last 7 days' : '';
   if (scope === 'friends') {
     return artist
-      ? `None of your friends has finished a ${artist} match${when}. Challenge one from the Friends tab.`
-      : `No finished matches with friends${when}. Challenge one from the Friends tab.`;
+      ? `None of your friends has finished a ${artist} match${when}.`
+      : `No finished matches with friends${when}.`;
   }
   return artist ? `No finished ${artist} matches${when} yet.` : `No finished matches${when} yet.`;
 }
 
-function Row({ row, perArtist, week }: { row: LeaderboardRow; perArtist: boolean; week: boolean }) {
-  const podium = row.rank <= 3;
-  const change = row.rating_change ?? 0;
-  const content = (
-    <View style={[styles.row, row.is_me && styles.rowMe]}>
-      <View style={[styles.rank, podium && styles.rankPodium]}>
-        <Text style={[styles.rankText, podium && styles.rankTextPodium]}>{row.rank}</Text>
-      </View>
-      <PlayerAvatar uri={row.avatar_url} name={row.display_name || row.username} size={36} />
-      {/* Name gets most of the row; secondary stats live under it. */}
-      <View style={styles.rowMain}>
-        <Text style={styles.rowName}>
-          {nameOf(row)}
-          {row.is_me ? '  (you)' : ''}
-        </Text>
-        {row.username ? <Text style={styles.mutedText}>@{row.username}</Text> : null}
-        {/* Separate pieces in a wrapping row: each fact is shown whole or
-            moves to the next line, never cut with "...". */}
-        <View style={styles.rowStats}>
-          {!perArtist && row.provisional ? (
-            <View style={styles.newTag}>
-              <Text style={styles.newTagText}>New</Text>
-            </View>
-          ) : null}
-          {(perArtist
-            ? [`${row.correct} right`, `${secs(row.avg_ms)} avg`]
-            : [
-                ...(week ? [`Rating ${fmt(row.score)}`] : []),
-                `${row.wins} of ${row.matches} won`,
-              ]
-          ).map((part) => (
-            <Text key={part} style={styles.rowStatsText}>
-              {part}
-            </Text>
-          ))}
-        </View>
-      </View>
-
-      {/* One number, always labelled. */}
-      <View style={styles.rowRight}>
-        {perArtist ? (
-          <>
-            <Text style={styles.rowScore}>{fmt(row.score)}</Text>
-            <Text style={styles.rowScoreLabel}>best</Text>
-          </>
-        ) : week ? (
-          <>
-            <Text
-              style={[
-                styles.rowScore,
-                { color: change > 0 ? Colors.correct : change < 0 ? Colors.incorrect : '#ffffff' },
-              ]}
-            >
-              {change > 0 ? `+${change}` : `${change}`}
-            </Text>
-            <Text style={styles.rowScoreLabel}>this week</Text>
-          </>
-        ) : (
-          <>
-            <Text style={styles.rowScore}>{fmt(row.score)}</Text>
-            <Text style={styles.rowScoreLabel}>rating</Text>
-          </>
-        )}
-      </View>
-      {row.is_friend ? (
-        <Ionicons name="chevron-forward" size={14} color={Colors.textMuted} />
-      ) : null}
-    </View>
-  );
-  if (!row.is_friend) return content;
+function ScopeTab({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable
-      onPress={() => router.push(`/friend/${row.player_id}`)}
-      accessibilityLabel={`Head to head with ${nameOf(row)}`}
-    >
-      {content}
+    <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityState={{ selected: active }}>
+      <View style={[styles.scope, active && styles.scopeActive]}>
+        <Text style={[styles.scopeText, active && styles.scopeTextActive]}>{label}</Text>
+      </View>
     </Pressable>
   );
 }
 
-function Segmented<T extends string>({
-  value,
-  onChange,
-  options,
-  small,
-}: {
-  value: T;
-  onChange: (v: T) => void;
-  options: { value: T; label: string; icon?: keyof typeof Ionicons.glyphMap }[];
-  small?: boolean;
-}) {
+function PeriodSwitch({ value, onChange }: { value: Period; onChange: (v: Period) => void }) {
+  const options: { value: Period; label: string }[] = [
+    { value: 'all', label: 'All time' },
+    { value: 'week', label: '7 days' },
+  ];
   return (
-    <View style={[styles.segmented, small && styles.segmentedSmall]}>
+    <View style={styles.periods}>
       {options.map((o) => {
         const active = o.value === value;
         return (
-          <Pressable key={o.value} onPress={() => onChange(o.value)} style={{ flex: 1 }}>
-            <View style={[styles.segment, small && styles.segmentSmall, active && styles.segmentActive]}>
-              {o.icon ? <Ionicons name={o.icon} size={15} color={active ? '#0a0a0a' : '#ffffff'} /> : null}
-              <Text
-                style={[styles.segmentText, small && styles.segmentTextSmall, active && styles.segmentTextActive]}
-              >
-                {o.label}
-              </Text>
+          <Pressable
+            key={o.value}
+            onPress={() => onChange(o.value)}
+            hitSlop={{ top: 8, bottom: 8 }}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+          >
+            <View style={[styles.period, active && styles.periodActive]}>
+              <Text style={[styles.periodText, active && styles.periodTextActive]}>{o.label}</Text>
             </View>
           </Pressable>
         );
@@ -487,34 +345,71 @@ function Segmented<T extends string>({
   );
 }
 
-function Chip({
+function ArtistTile({
   label,
-  image,
-  active,
+  artist,
+  icon,
+  active = false,
   onPress,
 }: {
   label: string;
-  image?: string | null;
-  active: boolean;
+  artist?: LeaderboardArtist;
+  icon?: keyof typeof Ionicons.glyphMap;
+  active?: boolean;
   onPress: () => void;
 }) {
+  const best = artist?.my_best;
   return (
-    <Pressable onPress={onPress}>
-      <View style={[styles.chip, active && styles.chipActive]}>
-        {image !== undefined ? <NamedArtistAvatar name={label} cover={image} size={24} /> : null}
-        <Text style={[styles.chipText, active && styles.chipTextActive]}>
-          {label}
-        </Text>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      accessibilityLabel={best != null ? `${label}. Your best ${fmt(best)}` : label}
+    >
+      <View style={styles.tile}>
+        <View style={[styles.tileRing, active && styles.tileRingActive]}>
+          {artist ? (
+            <NamedArtistAvatar name={artist.artist_name} cover={artist.artist_image_url} size={TILE} />
+          ) : (
+            <View style={[styles.tileIcon, active && styles.tileIconActive]}>
+              <Ionicons name={icon} size={26} color={active ? '#0a0a0a' : '#ffffff'} />
+            </View>
+          )}
+        </View>
+        <Text style={[styles.tileText, active && styles.tileTextActive]}>{label}</Text>
+        {best != null ? <Text style={styles.tileBest}>Best {fmt(best)}</Text> : null}
       </View>
     </Pressable>
   );
 }
 
+const TILE = 64;
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
   scrollContent: { padding: Spacing.containerPadding, gap: Spacing.md },
-  header: { marginTop: Spacing.md, marginBottom: Spacing.xs },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    minHeight: 44,
+    marginTop: Spacing.md,
+    marginBottom: Spacing.xs,
+  },
+  searchButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(24, 24, 24, 0.9)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.28)',
+  },
   headerTitle: {
+    flexShrink: 1,
     fontFamily: 'Antonio',
     fontSize: 40,
     lineHeight: 44,
@@ -525,50 +420,58 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 8,
   },
-  controls: { gap: Spacing.sm },
-  segmented: {
+  controls: {
     flexDirection: 'row',
-    padding: 4,
-    gap: 4,
-    // Explicit pill radii (half the height) instead of 9999: some Android
-    // renderers ignore a huge radius and draw the highlight as a rectangle.
-    // Track height = segment + 2 x 4 padding + 2 x 1 border.
-    borderRadius: 25,
-    backgroundColor: 'rgba(20, 20, 20, 0.75)',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  scopes: { flexDirection: 'row', gap: 18 },
+  scope: { paddingBottom: 4, borderBottomWidth: 3, borderBottomColor: 'transparent' },
+  scopeActive: { borderBottomColor: '#ffffff' },
+  scopeText: { fontFamily: 'Inter-Bold', fontSize: 18, lineHeight: 24, color: Colors.textMuted },
+  scopeTextActive: { color: '#ffffff' },
+  periods: {
+    flexDirection: 'row',
+    padding: 3,
+    // Half the height, not 9999: some Android renderers ignore a huge radius.
+    borderRadius: 19,
     borderWidth: 1,
     borderColor: Colors.glassBorder,
+    backgroundColor: 'rgba(20, 20, 20, 0.85)',
   },
-  segmentedSmall: { alignSelf: 'flex-start', minWidth: 220, borderRadius: 20 },
-  segment: {
-    flexDirection: 'row',
+  // Android draws a background that appears later without its round corners,
+  // so there is always one, and the corners are clipped as well.
+  period: {
+    height: 30,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderRadius: 15,
+    overflow: 'hidden',
+    backgroundColor: 'transparent',
+  },
+  periodActive: { backgroundColor: '#ffffff' },
+  periodText: { fontFamily: 'Inter-Bold', fontSize: 12, color: '#ffffff' },
+  periodTextActive: { color: '#0a0a0a' },
+  // Runs to both screen edges, so it reads as something to swipe.
+  tilesScroll: { marginHorizontal: -Spacing.containerPadding },
+  tiles: { gap: 10, paddingHorizontal: Spacing.containerPadding - 5 },
+  tile: { width: 80, alignItems: 'center' },
+  tileRing: { padding: 3, borderRadius: 21, borderWidth: 2, borderColor: 'transparent', marginBottom: 5 },
+  tileRingActive: { borderColor: '#ffffff' },
+  tileIcon: {
+    width: TILE,
+    height: TILE,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    height: 40,
-    borderRadius: 20,
-    overflow: 'hidden',
+    backgroundColor: '#2a2a2a',
   },
-  segmentSmall: { height: 30, borderRadius: 15, paddingHorizontal: 12 },
-  segmentActive: { backgroundColor: '#ffffff' },
-  segmentText: { fontFamily: 'Inter-Bold', fontSize: 14, color: '#ffffff' },
-  segmentTextSmall: { fontSize: 12 },
-  segmentTextActive: { color: '#0a0a0a' },
-  chips: { gap: Spacing.sm, paddingRight: Spacing.md },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    minHeight: 38,
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    borderRadius: BorderRadius.full,
-    backgroundColor: 'rgba(20, 20, 20, 0.75)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-  },
-  chipActive: { backgroundColor: '#ffffff', borderColor: '#ffffff' },
-  chipText: { fontFamily: 'Inter-Bold', fontSize: 13, color: '#ffffff', flexShrink: 1 },
-  chipTextActive: { color: '#0a0a0a' },
+  tileIconActive: { backgroundColor: '#ffffff' },
+  tileText: { fontFamily: 'Inter-Bold', fontSize: 12, lineHeight: 16, color: Colors.textSubtle, textAlign: 'center' },
+  tileTextActive: { color: '#ffffff' },
+  tileBest: { fontFamily: 'Inter', fontSize: 12, lineHeight: 16, color: Colors.textSubtle },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -598,66 +501,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   searchRowName: { flex: 1, fontFamily: 'Inter-Bold', fontSize: 14, color: '#ffffff' },
-  cardTitle: { fontFamily: 'Inter-Bold', fontSize: 15, color: Colors.primary },
-  youRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  youSub: { fontFamily: 'Inter', fontSize: 13, color: Colors.textSubtle, marginTop: 2, marginBottom: 2 },
-  myArtists: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.md },
-  myArtist: {
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 12,
-    paddingHorizontal: 6,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.11)',
-  },
-  myArtistName: { fontFamily: 'Inter-Bold', fontSize: 12, color: '#ffffff', textAlign: 'center' },
-  myArtistScore: { fontFamily: 'Inter', fontSize: 12, color: Colors.textSubtle },
-  boardHeader: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12, gap: 2 },
+  boardBlock: { gap: 14, marginTop: 4 },
+  boardTitle: { fontFamily: 'Inter-Bold', fontSize: 22, lineHeight: 28, color: '#ffffff' },
+  boardSub: { fontFamily: 'Inter', fontSize: 13, lineHeight: 18, color: Colors.textSubtle, marginTop: 2 },
+  // Roughly the leader's card, so switching boards doesn't make the page jump.
+  loading: { minHeight: 230 },
   mutedText: { fontFamily: 'Inter', fontSize: 12, color: Colors.textMuted },
-  empty: { paddingHorizontal: 20, paddingBottom: 20 },
-  emptyBlock: { alignItems: 'stretch', gap: Spacing.sm, paddingHorizontal: 20, paddingBottom: 20 },
-  emptyText: { fontFamily: 'Inter', fontSize: 13, color: Colors.textSubtle, textAlign: 'center' },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.14)',
-  },
-  rowMe: { backgroundColor: 'rgba(255, 255, 255, 0.1)' },
-  rank: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
+  hint: { fontFamily: 'Inter', fontSize: 12, color: Colors.textSubtle, textAlign: 'center' },
+  emptyBlock: { alignItems: 'center', gap: 14, paddingVertical: 8 },
+  emptyText: { fontFamily: 'Inter', fontSize: 14, lineHeight: 20, color: Colors.textSubtle, textAlign: 'center' },
+  emptyButton: {
+    minHeight: 46,
     justifyContent: 'center',
+    paddingHorizontal: 24,
+    borderRadius: 23,
+    backgroundColor: '#ffffff',
   },
-  rankPodium: { backgroundColor: '#ffffff' },
-  rankText: { fontFamily: 'Inter-Bold', fontSize: 13, color: Colors.textSubtle },
-  rankTextPodium: { color: '#0a0a0a' },
-  rowMain: { flex: 1, minWidth: 0 },
-  rowName: { fontFamily: 'Inter-Bold', fontSize: 14, lineHeight: 18, color: '#ffffff' },
-  rowStats: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2, marginTop: 3 },
-  rowStatsText: { fontFamily: 'Inter', fontSize: 12, color: Colors.textSubtle },
-  rowRight: { alignItems: 'flex-end', flexShrink: 0, minWidth: 52 },
-  rowScore: { fontFamily: 'Inter-Bold', fontSize: 17, color: '#ffffff' },
-  rowScoreLabel: { fontFamily: 'Inter', fontSize: 12, color: Colors.textMuted, marginTop: 1 },
-  newTag: {
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.35)',
-  },
-  newTagText: { fontFamily: 'Inter-Bold', fontSize: 12, color: Colors.textSubtle, letterSpacing: 0.5 },
-  gap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-  },
-  gapLine: { flex: 1, height: 1, backgroundColor: 'rgba(255, 255, 255, 0.12)' },
+  emptyButtonText: { fontFamily: 'Inter-Bold', fontSize: 14, color: '#0a0a0a' },
 });
