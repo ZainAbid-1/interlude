@@ -5,11 +5,11 @@
 Interlude is a real-time, two-player music guessing game for Android, live on [Google Play](https://play.google.com/store/apps/details?id=com.zainabid_12.interlude). Pick any artist, challenge a friend, and race each other through 10 rounds of 3-second clips. The faster you name the song, the more you score.
 
 <p align="center">
-  <img src="docs/screenshots/home.jpg" width="240" alt="Home screen" />
+  <img src="docs/screenshots/play-1-hook.jpg" width="240" alt="A round: guess the song from a 3-second clip" />
   &nbsp;
-  <img src="docs/screenshots/answer.jpg" width="240" alt="A round with the right answer" />
+  <img src="docs/screenshots/play-2-home.jpg" width="240" alt="Home with your record" />
   &nbsp;
-  <img src="docs/screenshots/results.jpg" width="240" alt="Match results" />
+  <img src="docs/screenshots/play-7-win.jpg" width="240" alt="Match results" />
 </p>
 
 ---
@@ -33,34 +33,28 @@ Interlude is a real-time, two-player music guessing game for Android, live on [G
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/home.jpg" width="230" alt="Home" /></td>
-    <td align="center"><img src="docs/screenshots/pick-artist.jpg" width="230" alt="Pick an artist" /></td>
-    <td align="center"><img src="docs/screenshots/invite.jpg" width="230" alt="Invite your opponent" /></td>
+    <td align="center"><img src="docs/screenshots/play-1-hook.jpg" width="200" alt="A round" /></td>
+    <td align="center"><img src="docs/screenshots/play-2-home.jpg" width="200" alt="Home" /></td>
+    <td align="center"><img src="docs/screenshots/play-3-search.jpg" width="200" alt="Pick an artist" /></td>
+    <td align="center"><img src="docs/screenshots/play-4-invite.jpg" width="200" alt="Invite" /></td>
   </tr>
   <tr>
-    <td align="center"><b>Home</b><br/>Create or join a room, and see your record</td>
-    <td align="center"><b>Pick an artist</b><br/>Search for any artist</td>
-    <td align="center"><b>Invite your opponent</b><br/>Share the code or challenge a friend</td>
+    <td align="center"><b>A round</b><br/>3-second clip, 4 options</td>
+    <td align="center"><b>Home</b><br/>Your record at a glance</td>
+    <td align="center"><b>Pick an artist</b><br/>Search for anyone</td>
+    <td align="center"><b>Invite</b><br/>Share the code or challenge</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/game.jpg" width="230" alt="A round" /></td>
-    <td align="center"><img src="docs/screenshots/answer.jpg" width="230" alt="Right or wrong" /></td>
-    <td align="center"><img src="docs/screenshots/results.jpg" width="230" alt="Results" /></td>
+    <td align="center"><img src="docs/screenshots/play-5-tap.jpg" width="200" alt="Answer fast" /></td>
+    <td align="center"><img src="docs/screenshots/play-6-songs.jpg" width="200" alt="Any music" /></td>
+    <td align="center"><img src="docs/screenshots/play-7-win.jpg" width="200" alt="Results" /></td>
+    <td align="center"><img src="docs/screenshots/play-8-ranks.jpg" width="200" alt="Leaderboard" /></td>
   </tr>
   <tr>
-    <td align="center"><b>A round</b><br/>3-second clip, 4 options, 8 seconds</td>
-    <td align="center"><b>Right or wrong</b><br/>A tick or a cross, as well as colour</td>
-    <td align="center"><b>Results</b><br/>Score, rating change, round breakdown</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/leaderboard.jpg" width="230" alt="Leaderboard" /></td>
-    <td align="center"><img src="docs/screenshots/friends.jpg" width="230" alt="Friends" /></td>
-    <td align="center"><img src="docs/screenshots/head-to-head.jpg" width="230" alt="Head to head" /></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Leaderboard</b><br/>Global or Friends, by artist or rating</td>
-    <td align="center"><b>Friends</b><br/>Your score against each friend</td>
-    <td align="center"><b>Head to head</b><br/>Your record against one friend</td>
+    <td align="center"><b>Answer fast</b><br/>Speed earns more points</td>
+    <td align="center"><b>Any music</b><br/>Local and international artists</td>
+    <td align="center"><b>Results</b><br/>Every round, and your rating</td>
+    <td align="center"><b>Leaderboard</b><br/>Global or Friends</td>
   </tr>
 </table>
 
