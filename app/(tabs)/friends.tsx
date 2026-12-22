@@ -63,6 +63,9 @@ export default function FriendsScreen() {
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
 
+  /** Searching your own friends: null = closed. */
+  const [friendQuery, setFriendQuery] = useState<string | null>(null);
+
   /** Player ids with an action in flight (disables their buttons). */
   const [busy, setBusy] = useState<Set<string>>(new Set());
 
@@ -198,6 +201,13 @@ export default function FriendsScreen() {
   const incoming = useMemo(() => friends.filter((f) => f.relation === 'incoming'), [friends]);
   const accepted = useMemo(() => friends.filter((f) => f.relation === 'friend'), [friends]);
   const outgoing = useMemo(() => friends.filter((f) => f.relation === 'outgoing'), [friends]);
+
+  // One friend needs no search (and the button goes when there is none left).
+  const canSearchFriends = accepted.length > 1;
+  const friendText = canSearchFriends ? (friendQuery ?? '').trim().replace(/^@+/, '').toLowerCase() : '';
+  const shownFriends = friendText
+    ? accepted.filter((f) => `${f.display_name ?? ''}\n${f.username}`.toLowerCase().includes(friendText))
+    : accepted;
 
   const searchActive = query.trim().replace(/^@+/, '').length >= 2;
 
@@ -335,7 +345,45 @@ export default function FriendsScreen() {
                   <Text style={styles.countTagText}>{accepted.length}</Text>
                 </View>
               ) : null}
+              {canSearchFriends && friendQuery === null ? (
+                <Pressable
+                  onPress={() => setFriendQuery('')}
+                  hitSlop={6}
+                  style={styles.friendSearchPress}
+                  accessibilityRole="button"
+                  accessibilityLabel="Search your friends"
+                >
+                  <View style={styles.friendSearchButton}>
+                    <Ionicons name="search" size={20} color="#ffffff" />
+                  </View>
+                </Pressable>
+              ) : null}
             </View>
+            {canSearchFriends && friendQuery !== null ? (
+              <View style={[styles.searchRow, styles.friendSearchRow]}>
+                <Ionicons name="search" size={18} color={Colors.textSubtle} />
+                <TextInput
+                  style={styles.searchInput}
+                  value={friendQuery}
+                  onChangeText={setFriendQuery}
+                  placeholder="Search your friends"
+                  placeholderTextColor={Colors.textSubtle}
+                  accessibilityLabel="Search your friends"
+                  autoFocus
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  returnKeyType="search"
+                />
+                <Pressable
+                  onPress={() => setFriendQuery(null)}
+                  hitSlop={12}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close friend search"
+                >
+                  <Ionicons name="close" size={20} color="#ffffff" />
+                </Pressable>
+              </View>
+            ) : null}
             {loading ? (
               <ActivityIndicator color="#ffffff" style={styles.inlineSpinner} />
             ) : accepted.length === 0 ? (
@@ -347,8 +395,10 @@ export default function FriendsScreen() {
                   </Text>
                 </View>
               </GlassCard>
+            ) : shownFriends.length === 0 ? (
+              <Text style={styles.emptyText}>None of your friends match &quot;{friendQuery?.trim()}&quot;</Text>
             ) : (
-              accepted.map((f) => (
+              shownFriends.map((f) => (
                 <FriendCard
                   key={f.id}
                   friend={f}
@@ -711,7 +761,22 @@ const styles = StyleSheet.create({
   },
   findTitle: { fontFamily: 'Inter-Bold', fontSize: 18, color: '#ffffff', marginBottom: 2 },
   friendsBlock: { gap: 12 },
-  listHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
+  listHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, marginTop: 4 },
+  friendSearchPress: { marginLeft: 'auto' },
+  // The same round button as artist search on the leaderboard.
+  friendSearchButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(24, 24, 24, 0.9)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.28)',
+  },
+  // It sits on the album covers, not on a card, so it needs a solid back.
+  friendSearchRow: { backgroundColor: 'rgba(24, 24, 24, 0.94)', borderColor: 'rgba(255, 255, 255, 0.28)' },
   listTitle: { fontFamily: 'Inter-Bold', fontSize: 22, lineHeight: 28, color: '#ffffff' },
   countTag: {
     minWidth: 26,
