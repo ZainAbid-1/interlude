@@ -7,7 +7,7 @@ Interlude is a real-time, two-player music guessing game for Android and iOS. Pi
 <p align="center">
   <img src="docs/screenshots/home.jpg" width="240" alt="Home screen" />
   &nbsp;
-  <img src="docs/screenshots/game.jpg" width="240" alt="A round in progress" />
+  <img src="docs/screenshots/answer.jpg" width="240" alt="A round with the right answer" />
   &nbsp;
   <img src="docs/screenshots/results.jpg" width="240" alt="Match results" />
 </p>
@@ -34,35 +34,37 @@ Interlude is a real-time, two-player music guessing game for Android and iOS. Pi
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/home.jpg" width="230" alt="Home" /></td>
-    <td align="center"><img src="docs/screenshots/create-room.jpg" width="230" alt="Create a room" /></td>
-    <td align="center"><img src="docs/screenshots/game.jpg" width="230" alt="Game round" /></td>
+    <td align="center"><img src="docs/screenshots/pick-artist.jpg" width="230" alt="Pick an artist" /></td>
+    <td align="center"><img src="docs/screenshots/invite.jpg" width="230" alt="Invite your opponent" /></td>
   </tr>
   <tr>
-    <td align="center"><b>Home</b><br/>Create a room or join with a code</td>
-    <td align="center"><b>Create a room</b><br/>Pick an artist, then challenge a friend</td>
-    <td align="center"><b>A round</b><br/>3-second clip, 4 options, 8 seconds</td>
+    <td align="center"><b>Home</b><br/>Create or join a room, and see your record</td>
+    <td align="center"><b>Pick an artist</b><br/>Search for any artist</td>
+    <td align="center"><b>Invite your opponent</b><br/>Share the code or challenge a friend</td>
   </tr>
   <tr>
+    <td align="center"><img src="docs/screenshots/game.jpg" width="230" alt="A round" /></td>
+    <td align="center"><img src="docs/screenshots/answer.jpg" width="230" alt="Right or wrong" /></td>
     <td align="center"><img src="docs/screenshots/results.jpg" width="230" alt="Results" /></td>
-    <td align="center"><img src="docs/screenshots/leaderboard.jpg" width="230" alt="Leaderboard" /></td>
-    <td align="center"><img src="docs/screenshots/leaderboard-rating.jpg" width="230" alt="Rating board" /></td>
   </tr>
   <tr>
+    <td align="center"><b>A round</b><br/>3-second clip, 4 options, 8 seconds</td>
+    <td align="center"><b>Right or wrong</b><br/>A tick or a cross, as well as colour</td>
     <td align="center"><b>Results</b><br/>Score, rating change, round breakdown</td>
-    <td align="center"><b>Leaderboard</b><br/>Friends or Global, by artist</td>
-    <td align="center"><b>Rating</b><br/>Elo ranking across all artists</td>
   </tr>
   <tr>
+    <td align="center"><img src="docs/screenshots/leaderboard.jpg" width="230" alt="Leaderboard" /></td>
+    <td align="center"><img src="docs/screenshots/friends.jpg" width="230" alt="Friends" /></td>
     <td align="center"><img src="docs/screenshots/head-to-head.jpg" width="230" alt="Head to head" /></td>
-    <td></td>
-    <td></td>
   </tr>
   <tr>
-    <td align="center"><b>Head to head</b><br/>Your record against a friend</td>
-    <td></td>
-    <td></td>
+    <td align="center"><b>Leaderboard</b><br/>Global or Friends, by artist or rating</td>
+    <td align="center"><b>Friends</b><br/>Your score against each friend</td>
+    <td align="center"><b>Head to head</b><br/>Your record against one friend</td>
   </tr>
 </table>
+
+<sub>Players shown are sample data.</sub>
 
 ---
 
