@@ -36,7 +36,7 @@ const TIMEOUT_MS = 8000;
 const ATTEMPTS = 3;
 /** Told to slow down: pause this long, then a bit longer. */
 const BUSY_WAIT_MS = 1500;
-/** Wikimedia serves a fixed set of widths; 250 covers the largest use (72pt). */
+/** Wikimedia serves a fixed set of widths; 250 is sharp up to about 90pt. */
 const WIDTH = 250;
 
 /** Wikimedia asks apps to name themselves. Browsers don't allow setting it. */

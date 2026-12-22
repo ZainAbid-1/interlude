@@ -9,7 +9,6 @@ import {
   TextInput,
   ActivityIndicator,
   Keyboard,
-  Linking,
   Platform,
   useWindowDimensions,
 } from 'react-native';
@@ -20,10 +19,11 @@ import * as Clipboard from 'expo-clipboard';
 import { AlbumCollageBackground } from '../components/AlbumCollageBackground';
 import { ArtistAvatar } from '../components/ArtistAvatar';
 import { PageHeader } from '../components/PageHeader';
+import { PhotoCredits } from '../components/PhotoCredits';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { searchArtists } from '../services/catalog';
 import type { Artist } from '../services/catalog';
-import { loadArtistPhotos, useArtistPhotos } from '../services/artistPhotos';
+import { loadArtistPhotos } from '../services/artistPhotos';
 import { listFriends, Friend } from '../services/friends';
 import { listLeaderboardArtists } from '../services/leaderboard';
 import { dropDeadRoom } from '../services/openRoom';
@@ -569,38 +569,6 @@ export default function CreateRoomScreen() {
   );
 }
 
-/** Photographer and licence of each photo on screen, as the licences ask. */
-function PhotoCredits({ artists, inCard }: { artists: Artist[]; inCard?: boolean }) {
-  const photos = useArtistPhotos((s) => s.photos);
-  const [open, setOpen] = useState(false);
-  const shown = artists.filter((a) => photos[a.id]);
-  if (shown.length === 0) return null;
-  const expanded = open || !!inCard;
-  return (
-    <View style={inCard ? styles.creditsInCard : styles.credits}>
-      {inCard ? null : (
-        <Pressable onPress={() => setOpen((v) => !v)} hitSlop={8} accessibilityRole="button" accessibilityState={{ expanded }}>
-          <Text style={styles.creditText}>
-            Photos from Wikimedia Commons. {open ? 'Hide credits' : 'See credits'}
-          </Text>
-        </Pressable>
-      )}
-      {expanded
-        ? shown.map((a) => {
-            const p = photos[a.id]!;
-            return (
-              <Pressable key={a.id} onPress={() => Linking.openURL(p.page).catch(() => {})} hitSlop={4} accessibilityRole="link">
-                <Text style={styles.creditText}>
-                  {inCard ? 'Photo' : a.name}: {p.author}, {p.license}, cropped
-                </Text>
-              </Pressable>
-            );
-          })
-        : null}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#0a0a0a' },
   top: { paddingHorizontal: Spacing.containerPadding, paddingTop: Spacing.md, paddingBottom: Spacing.md, gap: Spacing.md },
@@ -627,9 +595,6 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: 'Inter-Bold', fontSize: 14, color: '#ffffff' },
   resultsStale: { opacity: 0.5 },
   resultGenre: { fontFamily: 'Inter', fontSize: 13, lineHeight: 18, color: Colors.textSubtle, marginTop: 1 },
-  credits: { padding: 8, gap: 6 },
-  creditsInCard: { paddingHorizontal: 14, paddingBottom: 12 },
-  creditText: { fontFamily: 'Inter', fontSize: 11, lineHeight: 16, color: Colors.textSubtle },
 
   stepBody: { marginBottom: Spacing.lg },
   stepLocked: { opacity: 0.4 },

@@ -2,7 +2,6 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
   View,
   Text,
-  Image,
   Pressable,
   StyleSheet,
   ScrollView,
@@ -16,6 +15,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassCard } from '../../components/GlassCard';
 import { AlbumCollageBackground } from '../../components/AlbumCollageBackground';
 import { PlayerAvatar } from '../../components/PlayerAvatar';
+import { NamedArtistAvatar } from '../../components/ArtistAvatar';
+import { PhotoCredits } from '../../components/PhotoCredits';
 import { Colors, Spacing, BorderRadius } from '../../constants/theme';
 import { useAuthStore } from '../../store/authStore';
 import { goHome } from '../../lib/nav';
@@ -27,6 +28,7 @@ import {
   headToHead,
   summarizeHeadToHead,
 } from '../../services/invites';
+import { useArtistsByName } from '../../services/artistsByName';
 
 /**
  * You vs a friend: overall score, streaks, the artists you've battled over,
@@ -60,6 +62,8 @@ export default function FriendHeadToHead() {
   );
 
   const s = useMemo(() => summarizeHeadToHead(matches), [matches]);
+  const artistNames = useMemo(() => s.artists.map((a) => a.artist), [s]);
+  const pictured = useArtistsByName(artistNames);
 
   const theirName = friend?.display_name?.split(' ')[0] || (friend ? `@${friend.username}` : 'Them');
   const myName = 'You';
@@ -245,6 +249,7 @@ export default function FriendHeadToHead() {
                 </GlassCard>
               </Animated.View>
             ) : null}
+            <PhotoCredits artists={pictured} />
           </>
         )}
       </ScrollView>
@@ -319,13 +324,9 @@ function ArtistCard({ battle, theirName }: { battle: ArtistBattle; theirName: st
     battle.wins > battle.losses ? 'You lead' : battle.losses > battle.wins ? `${theirName} leads` : 'Tied';
   return (
     <View style={styles.artistCard}>
-      {battle.image ? (
-        <Image source={{ uri: battle.image }} style={styles.artistImage} resizeMethod="resize" />
-      ) : (
-        <View style={[styles.artistImage, styles.artistImageFallback]}>
-          <Ionicons name="musical-notes" size={28} color={Colors.textSubtle} />
-        </View>
-      )}
+      <View style={styles.artistImage}>
+        <NamedArtistAvatar name={battle.artist} cover={battle.image} size={112} />
+      </View>
       <Text style={styles.artistName}>
         {battle.artist}
       </Text>
@@ -381,13 +382,7 @@ function MatchRow({ match }: { match: H2HMatch }) {
   const label = match.outcome === 'win' ? 'W' : match.outcome === 'loss' ? 'L' : 'D';
   return (
     <View style={styles.matchRow}>
-      {match.artist_image_url ? (
-        <Image source={{ uri: match.artist_image_url }} style={styles.matchImage} resizeMethod="resize" />
-      ) : (
-        <View style={[styles.matchImage, styles.artistImageFallback]}>
-          <Ionicons name="musical-notes" size={16} color={Colors.textSubtle} />
-        </View>
-      )}
+      <NamedArtistAvatar name={match.artist_name} cover={match.artist_image_url} size={40} />
       <View style={styles.matchText}>
         <Text style={styles.matchArtist}>
           {match.artist_name}
@@ -534,17 +529,7 @@ const styles = StyleSheet.create({
     width: 112,
     gap: 3,
   },
-  artistImage: {
-    width: 112,
-    height: 112,
-    borderRadius: BorderRadius.lg,
-    backgroundColor: Colors.surfaceContainer,
-    marginBottom: 4,
-  },
-  artistImageFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  artistImage: { marginBottom: 4 },
   artistName: {
     fontFamily: 'Inter-Bold',
     fontSize: 13,
@@ -598,12 +583,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
-  },
-  matchImage: {
-    width: 40,
-    height: 40,
-    borderRadius: BorderRadius.md,
-    backgroundColor: Colors.surfaceContainer,
   },
   matchText: {
     flex: 1,

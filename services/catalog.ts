@@ -357,6 +357,35 @@ export function rankByPopularity<T extends { id: string; name: string; releases:
     .map((x) => x.a);
 }
 
+/** Songs looked at to find an artist by name. */
+const NAME_SONGS = 50;
+
+/**
+ * The artist with exactly this name, or null. Costs one request: of the
+ * profiles sharing the name, the one with most songs among the top results is
+ * the real one. Names that are also common words ("Strings") find other
+ * people's songs, so those take two more through the profile checks.
+ */
+export async function findArtistByName(name: string): Promise<Artist | null> {
+  const key = compactName(name);
+  const data = await getJson(
+    `${ITUNES}/search?term=${encodeURIComponent(name)}&media=music&entity=song&attribute=artistTerm&limit=${NAME_SONGS}`
+  );
+  const songs = ((data?.results ?? []) as any[]).filter(
+    (r) => r?.artistId != null && typeof r.artistName === 'string' && compactName(r.artistName) === key
+  );
+  const count = new Map<string, number>();
+  for (const r of songs) count.set(String(r.artistId), (count.get(String(r.artistId)) ?? 0) + 1);
+  const id = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (id) {
+    const top = songs.find((r) => String(r.artistId) === id);
+    return { id, name: top.artistName.trim(), image: artwork(top.artworkUrl100, ARTIST_COVER), genre: top.primaryGenreName };
+  }
+  const profiles = (await searchProfiles(name)).filter((p) => compactName(p.name) === key);
+  const real = keepRealArtists(await checkProfiles(profiles))[0];
+  return real ? { id: real.id, name: real.name, image: real.cover ?? '', genre: real.genre } : null;
+}
+
 /** Results per typed query for this session: saves Apple's request limit. */
 const searchCache = new Map<string, Artist[]>();
 const SEARCH_CACHE_SIZE = 60;

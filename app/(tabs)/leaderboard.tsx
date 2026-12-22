@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -6,7 +6,6 @@ import {
   Pressable,
   StyleSheet,
   ScrollView,
-  Image,
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
@@ -17,6 +16,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassCard } from '../../components/GlassCard';
 import { AlbumCollageBackground } from '../../components/AlbumCollageBackground';
 import { PlayerAvatar } from '../../components/PlayerAvatar';
+import { NamedArtistAvatar } from '../../components/ArtistAvatar';
+import { PhotoCredits } from '../../components/PhotoCredits';
 import { Colors, Spacing, BorderRadius } from '../../constants/theme';
 import {
   LeaderboardArtist,
@@ -26,6 +27,7 @@ import {
   getLeaderboard,
   listLeaderboardArtists,
 } from '../../services/leaderboard';
+import { useArtistsByName } from '../../services/artistsByName';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 const secs = (ms: number | null) => (ms == null ? '-' : `${(ms / 1000).toFixed(1)}s`);
@@ -124,6 +126,14 @@ export default function LeaderboardScreen() {
     ...(selected && !artists.some((x) => x.artist_key === selected.artist_key) ? [selected] : []),
     ...artists,
   ];
+  // Pictures for every artist on screen; found by name, as that is all the
+  // leaderboard has for older matches.
+  const artistNames = useMemo(
+    () => [...(searchResults ?? []), ...(selected ? [selected] : []), ...artists].map((a) => a.artist_name),
+    [searchResults, selected, artists]
+  );
+  const pictured = useArtistsByName(artistNames);
+
   const me = rows.find((r) => r.is_me) ?? null;
   const others = rows.filter((r) => !r.is_me || r.rank <= rowsBeforeGap(rows));
   const pinnedMe = me && !others.includes(me) ? me : null;
@@ -202,7 +212,7 @@ export default function LeaderboardScreen() {
                     searchResults.map((a) => (
                       <Pressable key={a.artist_key} onPress={() => pickArtist(a)}>
                         <View style={styles.searchRow}>
-                          <ArtistImage uri={a.artist_image_url} name={a.artist_name} size={32} />
+                          <NamedArtistAvatar name={a.artist_name} cover={a.artist_image_url} size={32} />
                           <Text style={styles.searchRowName}>
                             {a.artist_name}
                           </Text>
@@ -246,7 +256,7 @@ export default function LeaderboardScreen() {
           <GlassCard borderRadius={24} padding={20}>
             {selected ? (
               <View style={styles.youRow}>
-                <ArtistImage uri={selected.artist_image_url} name={selected.artist_name} size={52} />
+                <NamedArtistAvatar name={selected.artist_name} cover={selected.artist_image_url} size={52} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardTitle}>
                     {selected.artist_name}
@@ -272,7 +282,7 @@ export default function LeaderboardScreen() {
                   {myArtists.slice(0, 3).map((a) => (
                     <Pressable key={a.artist_key} onPress={() => pickArtist(a)} style={{ flex: 1 }}>
                       <View style={styles.myArtist}>
-                        <ArtistImage uri={a.artist_image_url} name={a.artist_name} size={44} />
+                        <NamedArtistAvatar name={a.artist_name} cover={a.artist_image_url} size={44} />
                         <Text style={styles.myArtistName}>
                           {a.artist_name}
                         </Text>
@@ -341,6 +351,8 @@ export default function LeaderboardScreen() {
             )}
           </GlassCard>
         </Animated.View>
+
+        <PhotoCredits artists={pictured} />
       </ScrollView>
     </View>
   );
@@ -489,23 +501,12 @@ function Chip({
   return (
     <Pressable onPress={onPress}>
       <View style={[styles.chip, active && styles.chipActive]}>
-        {image !== undefined ? <ArtistImage uri={image} name={label} size={24} /> : null}
+        {image !== undefined ? <NamedArtistAvatar name={label} cover={image} size={24} /> : null}
         <Text style={[styles.chipText, active && styles.chipTextActive]}>
           {label}
         </Text>
       </View>
     </Pressable>
-  );
-}
-
-function ArtistImage({ uri, name, size }: { uri: string | null; name: string; size: number }) {
-  if (!uri) return <PlayerAvatar name={name} size={size} />;
-  return (
-    <Image
-      source={{ uri }}
-      resizeMethod="resize"
-      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: Colors.surfaceContainerHigh }}
-    />
   );
 }
 

@@ -4,6 +4,7 @@ import type { ImageStyle } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { Artist } from '../services/catalog';
 import { useArtistPhotos, WIKIMEDIA_HEADERS } from '../services/artistPhotos';
+import { useArtistNamed } from '../services/artistsByName';
 import { Colors } from '../constants/theme';
 
 /**
@@ -25,6 +26,15 @@ export function ArtistAvatar({ artist, size }: { artist: Artist; size: number })
       />
     </View>
   );
+}
+
+/**
+ * The same picture for an artist known only by name. The screen looks its
+ * artists up with useArtistsByName; `cover` shows meanwhile, if there is one.
+ */
+export function NamedArtistAvatar({ name, cover, size }: { name: string; cover?: string | null; size: number }) {
+  const found = useArtistNamed(name);
+  return <ArtistAvatar artist={{ id: found?.id ?? '', name, image: cover || found?.image || '' }} size={size} />;
 }
 
 function Layer({ uri, headers, style }: { uri?: string; headers?: Record<string, string>; style?: ImageStyle }) {
