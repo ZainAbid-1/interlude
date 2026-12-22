@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,7 +33,13 @@ const fmt = (n: number) => n.toLocaleString('en-US');
 export default function LeaderboardScreen() {
   const insets = useSafeAreaInsets();
 
-  const [scope, setScope] = useState<Scope>('friends');
+  const [scope, setScope] = useState<Scope>('global');
+  // Home shows your place among friends, so tapping it asks for that board.
+  // `at` changes on every tap, so it also works the second time.
+  const asked = useLocalSearchParams<{ scope?: string; at?: string }>();
+  useEffect(() => {
+    if (asked.scope === 'friends') setScope('friends');
+  }, [asked.scope, asked.at]);
   const [period, setPeriod] = useState<Period>('all');
   // The chosen artist itself (not looked up from the chip list), so the
   // headings never fall back to "All artists" while showing an artist board.
@@ -166,8 +172,8 @@ export default function LeaderboardScreen() {
         {/* Who and when, on one line (two if the text is enlarged) */}
         <Animated.View entering={FadeInDown.delay(150).duration(500)} style={styles.controls}>
           <View style={styles.scopes}>
-            <ScopeTab label="Friends" active={scope === 'friends'} onPress={() => setScope('friends')} />
             <ScopeTab label="Global" active={scope === 'global'} onPress={() => setScope('global')} />
+            <ScopeTab label="Friends" active={scope === 'friends'} onPress={() => setScope('friends')} />
           </View>
           <PeriodSwitch value={period} onChange={setPeriod} />
         </Animated.View>

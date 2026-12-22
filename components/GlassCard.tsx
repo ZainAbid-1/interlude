@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, ViewProps, Platform } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, BorderRadius } from '../constants/theme';
 
 interface GlassCardProps extends ViewProps {
@@ -8,6 +9,8 @@ interface GlassCardProps extends ViewProps {
   borderRadius?: number;
   intensity?: number;
   padding?: number;
+  /** Soft light along the top edge, for the cards that matter most. */
+  sheen?: boolean;
 }
 
 /**
@@ -23,6 +26,7 @@ export function GlassCard({
   borderRadius = BorderRadius.xl,
   intensity = 40,
   padding = 24,
+  sheen = false,
   style,
   ...props
 }: GlassCardProps) {
@@ -33,6 +37,7 @@ export function GlassCard({
   if (Platform.OS !== 'ios') {
     return (
       <View style={[styles.flat, { borderRadius, backgroundColor: androidTint(intensity) }, style]} {...props}>
+        {sheen ? <Sheen /> : null}
         <View style={[{ padding }, flex]}>{children}</View>
       </View>
     );
@@ -57,6 +62,7 @@ export function GlassCard({
       />
       <View style={[styles.overlay, { borderRadius }]} />
       <View style={[styles.border, { borderRadius }]} />
+      {sheen ? <Sheen /> : null}
       <View style={[{ padding }, flex]}>{children}</View>
     </View>
   );
@@ -71,7 +77,18 @@ function androidTint(intensity: number) {
   return `rgba(26, 26, 26, ${alpha.toFixed(3)})`;
 }
 
+function Sheen() {
+  return (
+    <LinearGradient
+      pointerEvents="none"
+      colors={['rgba(255, 255, 255, 0.12)', 'rgba(255, 255, 255, 0)']}
+      style={styles.sheen}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
+  sheen: { position: 'absolute', top: 0, left: 0, right: 0, height: 150 },
   container: {
     position: 'relative',
   },

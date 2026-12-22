@@ -2,7 +2,6 @@ import React, { useCallback, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { GlassCard } from './GlassCard';
 import { PlayerAvatar } from './PlayerAvatar';
 import { openHowToPlay } from './HowToPlaySheet';
@@ -52,12 +51,7 @@ export function HomeStats() {
   const rival = [...friends].sort((a, b) => games(b) - games(a))[0];
 
   return (
-    <GlassCard borderRadius={24} padding={20}>
-      <LinearGradient
-        pointerEvents="none"
-        colors={['rgba(255, 255, 255, 0.12)', 'rgba(255, 255, 255, 0)']}
-        style={styles.sheen}
-      />
+    <GlassCard borderRadius={24} padding={20} sheen>
       {me ? (
         <Record me={me} />
       ) : (
@@ -107,7 +101,7 @@ function Record({ me }: { me: LeaderboardRow }) {
   const week = change === 0 ? '' : `${up ? 'Up' : 'Down'} ${Math.abs(change)} this week. `;
   return (
     <Pressable
-      onPress={() => router.navigate('/leaderboard')}
+      onPress={() => router.navigate({ pathname: '/leaderboard', params: { scope: 'friends', at: String(Date.now()) } })}
       accessibilityRole="button"
       accessibilityLabel={
         `Your record. Rating ${me.score}. ${week}` +
@@ -194,8 +188,6 @@ function LinkRow({
 }
 
 const styles = StyleSheet.create({
-  // The card's padding, undone: light falls on the whole top edge.
-  sheen: { position: 'absolute', top: -20, left: -20, right: -20, height: 150 },
   header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   label: { fontFamily: 'Inter-Bold', fontSize: 16, color: Colors.primary },
   place: {

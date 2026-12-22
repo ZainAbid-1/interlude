@@ -37,7 +37,7 @@ import {
 
 // Measured in Inter-Bold 14: "Head to head" + icon + padding needs ~136px at
 // normal text size; Play fills the rest but should stay at least 96px wide.
-// Both must fit inside screen padding (24 x 2) and card padding (24 x 2).
+// Both must fit inside screen padding (24 x 2) and card padding (20 x 2).
 const ACTION_BUTTON_MIN = 136;
 const PLAY_MIN = 96;
 const ACTION_GAP = 8;
@@ -47,7 +47,7 @@ let channelCount = 0;
 export default function FriendsScreen() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth, fontScale } = useWindowDimensions();
-  const actionRowWidth = windowWidth - Spacing.containerPadding * 2 - 24 * 2;
+  const actionRowWidth = windowWidth - Spacing.containerPadding * 2 - 20 * 2;
   const stackActions =
     actionRowWidth < ACTION_BUTTON_MIN * Math.min(Math.max(fontScale, 1), 1.3) + ACTION_GAP + PLAY_MIN;
   const profile = useAuthStore((s) => s.profile);
@@ -227,16 +227,23 @@ export default function FriendsScreen() {
 
           {/* Search */}
           <Animated.View entering={FadeInDown.delay(200).duration(500)}>
-            <GlassCard borderRadius={24}>
-              <Text style={styles.cardTitle}>Find players</Text>
-              <Text style={styles.cardHint}>Search by username or name</Text>
+            <GlassCard borderRadius={24} padding={20}>
+              <View style={styles.findRow}>
+                <View style={styles.findIcon}>
+                  <Ionicons name="person-add" size={22} color="#0a0a0a" />
+                </View>
+                <View style={styles.rowText}>
+                  <Text style={styles.findTitle}>Add a friend</Text>
+                  <Text style={styles.cardHint}>Then challenge them with one tap</Text>
+                </View>
+              </View>
               <View style={styles.searchRow}>
                 <Ionicons name="search" size={18} color={Colors.textSubtle} />
                 <TextInput
                   style={styles.searchInput}
                   value={query}
                   onChangeText={setQuery}
-                  placeholder="@username or name"
+                  placeholder="Search username or name"
                   placeholderTextColor={Colors.textSubtle}
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -278,7 +285,7 @@ export default function FriendsScreen() {
           </Animated.View>
 
           {listError ? (
-            <GlassCard borderRadius={24}>
+            <GlassCard borderRadius={24} padding={20}>
               <View style={styles.noticeRow}>
                 <Ionicons name="alert-circle-outline" size={20} color={Colors.incorrect} />
                 <Text style={styles.noticeText}>{listError}</Text>
@@ -289,7 +296,7 @@ export default function FriendsScreen() {
           {/* Incoming requests */}
           {incoming.length > 0 ? (
             <Animated.View entering={FadeInDown.duration(400)}>
-              <GlassCard borderRadius={24}>
+              <GlassCard borderRadius={24} padding={20}>
                 <View style={styles.sectionHeader}>
                   <Text style={styles.cardTitle}>Requests</Text>
                   <View style={styles.countBadge}>
@@ -317,103 +324,46 @@ export default function FriendsScreen() {
             </Animated.View>
           ) : null}
 
-          {/* Friends */}
-          <Animated.View entering={FadeInDown.delay(300).duration(500)}>
-            <GlassCard borderRadius={24}>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.cardTitle}>Your friends</Text>
-                {accepted.length > 0 ? <Text style={styles.sectionCount}>{accepted.length}</Text> : null}
-              </View>
-              {loading ? (
-                <ActivityIndicator color="#ffffff" style={styles.inlineSpinner} />
-              ) : accepted.length === 0 ? (
+          {/* Friends: one card each, like the record card on Home */}
+          <Animated.View entering={FadeInDown.delay(300).duration(500)} style={styles.friendsBlock}>
+            <View style={styles.listHeader}>
+              <Text style={styles.listTitle} accessibilityRole="header">
+                Your friends
+              </Text>
+              {accepted.length > 0 ? (
+                <View style={styles.countTag}>
+                  <Text style={styles.countTagText}>{accepted.length}</Text>
+                </View>
+              ) : null}
+            </View>
+            {loading ? (
+              <ActivityIndicator color="#ffffff" style={styles.inlineSpinner} />
+            ) : accepted.length === 0 ? (
+              <GlassCard borderRadius={24} padding={20}>
                 <View style={styles.emptyBlock}>
-                  <Ionicons name="people-outline" size={32} color={Colors.textMuted} />
-                  <Text style={styles.emptyText}>
+                  <Ionicons name="people-outline" size={32} color={Colors.textSubtle} />
+                  <Text style={[styles.emptyText, styles.noTopMargin]}>
                     No friends yet. Search above to add someone you play with.
                   </Text>
                 </View>
-              ) : (
-                <View style={styles.friendList}>
-                  {accepted.map((f, i) => (
-                    <View key={f.id} style={[styles.friendCard, i > 0 && styles.friendCardDivider]}>
-                      {/* Name gets the full width; tapping it also opens head-to-head. */}
-                      {/* Name row: tapping it opens head-to-head; "..." sits here so
-                          the action row below has its full width for labels. */}
-                      <View style={styles.friendTop}>
-                        <Pressable
-                          onPress={() => router.push(`/friend/${f.id}`)}
-                          style={styles.flex1}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Head to head with ${nameOf(f)}`}
-                        >
-                          <View style={styles.friendTopInner}>
-                            <PlayerAvatar
-                              uri={f.avatar_url}
-                              name={f.display_name || f.username}
-                              size={48}
-                            />
-                            <View style={styles.rowText}>
-                              <Text style={styles.friendName}>
-                                {nameOf(f)}
-                              </Text>
-                              <Text style={styles.rowSub}>
-                                @{f.username}
-                              </Text>
-                              <Text style={styles.friendRecord}>
-                                {recordText(f)}
-                              </Text>
-                            </View>
-                          </View>
-                        </Pressable>
-                        <Pressable
-                          onPress={() => confirmRemove(f)}
-                          disabled={busy.has(f.id)}
-                          hitSlop={8}
-                          accessibilityLabel={`More options for ${nameOf(f)}`}
-                        >
-                          <View style={styles.moreButton}>
-                            <Ionicons name="ellipsis-horizontal" size={18} color={Colors.textSubtle} />
-                          </View>
-                        </Pressable>
-                      </View>
-
-                      {/* Every action is a labelled button, nothing hidden. On
-                          narrow screens / large text they stack instead of cutting
-                          "Head to head" short. */}
-                      <View style={[styles.friendActions, stackActions && styles.friendActionsStacked]}>
-                        <View style={stackActions ? undefined : styles.flex1}>
-                          <WideButton
-                            label="Play"
-                            icon="play"
-                            primary
-                            onPress={() =>
-                              router.navigate({
-                                pathname: '/create',
-                                params: { challenge: f.id, challengeName: nameOf(f) },
-                              })
-                            }
-                          />
-                        </View>
-                        <View style={stackActions ? undefined : styles.noShrink}>
-                          <WideButton
-                            label="Head to head"
-                            icon="stats-chart"
-                            onPress={() => router.push(`/friend/${f.id}`)}
-                          />
-                        </View>
-                      </View>
-                    </View>
-                  ))}
-                </View>
-              )}
-            </GlassCard>
+              </GlassCard>
+            ) : (
+              accepted.map((f) => (
+                <FriendCard
+                  key={f.id}
+                  friend={f}
+                  busy={busy.has(f.id)}
+                  stackActions={stackActions}
+                  onRemove={() => confirmRemove(f)}
+                />
+              ))
+            )}
           </Animated.View>
 
           {/* Sent requests */}
           {outgoing.length > 0 ? (
             <Animated.View entering={FadeInDown.duration(400)}>
-              <GlassCard borderRadius={24}>
+              <GlassCard borderRadius={24} padding={20}>
                 <Text style={[styles.cardTitle, styles.sentTitle]}>Sent</Text>
                 <View style={styles.list}>
                   {outgoing.map((f) => (
@@ -437,12 +387,104 @@ function nameOf(p: Player): string {
   return p.display_name || `@${p.username}`;
 }
 
-function recordText(f: Friend): string {
+function FriendCard({
+  friend: f,
+  busy,
+  stackActions,
+  onRemove,
+}: {
+  friend: Friend;
+  busy: boolean;
+  stackActions: boolean;
+  onRemove: () => void;
+}) {
   const played = f.wins + f.losses + f.draws;
-  if (played === 0) return 'No matches yet';
-  const parts = [`${f.wins}W`, `${f.losses}L`];
-  if (f.draws) parts.push(`${f.draws}D`);
-  return `${parts.join(' · ')} vs them`;
+  const openHeadToHead = () => router.push(`/friend/${f.id}`);
+  const lead = f.wins - f.losses;
+  const leadText = lead > 0 ? 'You lead' : lead < 0 ? 'They lead' : 'Level';
+  const leadStyle =
+    lead > 0
+      ? { backgroundColor: Colors.correctBg, borderColor: Colors.correct }
+      : lead < 0
+        ? { backgroundColor: Colors.incorrectBg, borderColor: Colors.incorrect }
+        : { backgroundColor: 'rgba(255, 255, 255, 0.12)', borderColor: 'rgba(255, 255, 255, 0.4)' };
+  const leadColor = lead > 0 ? Colors.correct : lead < 0 ? Colors.incorrect : '#ffffff';
+  const matches = `${played} ${played === 1 ? 'match' : 'matches'}${
+    f.draws ? `, ${f.draws} ${f.draws === 1 ? 'draw' : 'draws'}` : ''
+  }`;
+
+  return (
+    <GlassCard borderRadius={24} padding={20} sheen>
+      <View style={styles.friendTop}>
+        <Pressable
+          onPress={openHeadToHead}
+          style={styles.flex1}
+          accessibilityRole="button"
+          accessibilityLabel={`${nameOf(f)}. ${
+            played ? `${leadText}, ${f.wins} to ${f.losses}. ${matches}` : 'No matches yet'
+          }. See head to head.`}
+        >
+          <View style={styles.friendTopInner}>
+            <PlayerAvatar uri={f.avatar_url} name={f.display_name || f.username} size={48} />
+            <View style={styles.rowText}>
+              <Text style={styles.friendName}>{nameOf(f)}</Text>
+              <Text style={styles.rowSub}>@{f.username}</Text>
+            </View>
+          </View>
+        </Pressable>
+        <Pressable
+          onPress={onRemove}
+          disabled={busy}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${nameOf(f)}`}
+        >
+          <View style={styles.moreButton}>
+            <Ionicons name="ellipsis-horizontal" size={18} color={Colors.textSubtle} />
+          </View>
+        </Pressable>
+      </View>
+
+      {played > 0 ? (
+        <View style={styles.rivalry}>
+          <View style={styles.scoreRow}>
+            <View>
+              <Text style={styles.score}>
+                {f.wins} - {f.losses}
+              </Text>
+              <Text style={styles.scoreHint}>{matches}</Text>
+            </View>
+            <View style={[styles.leadTag, leadStyle]}>
+              <Text style={[styles.leadTagText, { color: leadColor }]}>{leadText}</Text>
+            </View>
+          </View>
+          <View style={styles.track}>
+            <View style={[styles.fill, { width: `${Math.round((f.wins / played) * 100)}%` }]} />
+          </View>
+        </View>
+      ) : (
+        <Text style={styles.noMatches}>No matches yet. Who will win the first one?</Text>
+      )}
+
+      {/* On narrow screens / large text the buttons stack instead of cutting
+          "Head to head" short. */}
+      <View style={[styles.friendActions, stackActions && styles.friendActionsStacked]}>
+        <View style={stackActions ? undefined : styles.flex1}>
+          <WideButton
+            label="Play"
+            icon="play"
+            primary
+            onPress={() =>
+              router.navigate({ pathname: '/create', params: { challenge: f.id, challengeName: nameOf(f) } })
+            }
+          />
+        </View>
+        <View style={stackActions ? undefined : styles.noShrink}>
+          <WideButton label="Head to head" icon="stats-chart" onPress={openHeadToHead} />
+        </View>
+      </View>
+    </GlassCard>
+  );
 }
 
 function PlayerRow({
@@ -648,16 +690,60 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontFamily: 'Inter-Bold',
-    fontSize: 15,
+    fontSize: 16,
     color: Colors.primary,
   },
   cardHint: {
     fontFamily: 'Inter',
     fontSize: 13,
-    color: Colors.textMuted,
-    marginTop: 2,
-    marginBottom: Spacing.md,
+    lineHeight: 18,
+    color: Colors.textSubtle,
   },
+  // Same tile and lettering as "Create a Room" on Home.
+  findRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginBottom: Spacing.md },
+  findIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#ffffff',
+  },
+  findTitle: { fontFamily: 'Inter-Bold', fontSize: 18, color: '#ffffff', marginBottom: 2 },
+  friendsBlock: { gap: 12 },
+  listHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
+  listTitle: { fontFamily: 'Inter-Bold', fontSize: 22, lineHeight: 28, color: '#ffffff' },
+  countTag: {
+    minWidth: 26,
+    alignItems: 'center',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 13,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+  },
+  countTagText: { fontFamily: 'Inter-Bold', fontSize: 13, lineHeight: 18, color: '#ffffff' },
+  rivalry: { marginTop: 14 },
+  scoreRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  score: { fontFamily: 'Inter-Bold', fontSize: 36, lineHeight: 43, letterSpacing: -1, color: '#ffffff' },
+  scoreHint: { fontFamily: 'Inter', fontSize: 13, lineHeight: 18, color: Colors.textSubtle },
+  leadTag: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 18,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  leadTagText: { fontFamily: 'Inter-Bold', fontSize: 14 },
+  track: {
+    height: 8,
+    borderRadius: 4,
+    marginTop: 12,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  fill: { height: '100%', borderRadius: 4, backgroundColor: '#ffffff' },
+  noMatches: { fontFamily: 'Inter', fontSize: 14, lineHeight: 20, color: Colors.textSubtle, marginTop: 12 },
   sentTitle: {
     marginBottom: Spacing.md,
   },
@@ -666,11 +752,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.sm,
     marginBottom: Spacing.md,
-  },
-  sectionCount: {
-    fontFamily: 'Inter-Bold',
-    fontSize: 13,
-    color: Colors.textSubtle,
   },
   countBadge: {
     minWidth: 20,
@@ -691,14 +772,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.sm,
     backgroundColor: 'rgba(255, 255, 255, 0.11)',
-    borderRadius: BorderRadius.md,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: Colors.glassBorder,
-    paddingHorizontal: Spacing.md,
+    paddingHorizontal: 14,
+    minHeight: 46,
     paddingVertical: 10,
   },
   searchInput: {
     flex: 1,
+    minWidth: 0,
     fontFamily: 'Inter',
     fontSize: 15,
     color: Colors.primary,
@@ -719,20 +802,9 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     minHeight: 48,
   },
-  friendList: {
-    gap: Spacing.md,
-  },
-  friendCard: {
-    gap: Spacing.md,
-  },
-  friendCardDivider: {
-    paddingTop: Spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(255, 255, 255, 0.12)',
-  },
   friendTop: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: Spacing.sm,
   },
   friendTopInner: {
@@ -749,17 +821,12 @@ const styles = StyleSheet.create({
   },
   friendName: {
     fontFamily: 'Inter-Bold',
-    fontSize: 16,
-    lineHeight: 21,
+    fontSize: 18,
+    lineHeight: 23,
     color: Colors.primary,
   },
-  friendRecord: {
-    fontFamily: 'Inter',
-    fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.75)',
-    marginTop: 3,
-  },
   friendActions: {
+    marginTop: Spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
